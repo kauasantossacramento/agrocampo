@@ -491,6 +491,8 @@
 .site-footer a { color: var(--muted-2); font-size: var(--fs-sm); display: inline-block; padding-block: 3px; transition: color .18s ease, transform .18s var(--ease-out); }
 .site-footer a:hover { color: var(--yellow); transform: translateX(3px); }
 .footer__logo { height: 38px; width: auto; filter: brightness(0) invert(1); margin-bottom: var(--s-4); }
+/* a logo para fundo escuro enviada no painel já vem pronta: em cores, maior */
+.footer__logo--cores { filter: none; height: 72px; }
 .footer__desc { font-size: var(--fs-sm); line-height: 1.65; max-width: 290px; color: var(--muted-2); }
 .footer__social { display: flex; gap: var(--s-2); margin-top: var(--s-5); }
 .footer__social a {

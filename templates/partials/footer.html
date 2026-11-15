@@ -4,7 +4,7 @@
     <div class="footer__grid">
       <div>
         {% if site.logo_claro %}
-          <img src="{{ site.logo_claro.url }}" alt="{{ site.nome_loja }}" class="footer__logo">
+          <img src="{{ site.logo_claro.url }}" alt="{{ site.nome_loja }}" class="footer__logo footer__logo--cores">
         {% else %}
           {# no rodapé escuro vale a arte com "CAMPO" em branco #}
           <img src="{% static 'img/logo-agrocampo-claro.png' %}" alt="{{ site.nome_loja }}" class="footer__logo">
