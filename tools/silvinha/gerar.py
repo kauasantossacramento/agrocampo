@@ -313,12 +313,19 @@ def _nota(avaliacao: dict, problemas_locais: list[str]) -> float:
 
 # ───────────────────────────────────────────── uma pose, até dar certo
 def produzir(nome: str, pedido: str, criterios: str, tamanho: str, checagens: dict,
-             tentativas: int, qualidade: str, usar_folha: bool) -> Path | None:
+             tentativas: int, qualidade: str, usar_folha: bool, base: Path | None = None) -> Path | None:
     fotos = fotos_da_proprietaria()
     folha = SAIDA / "referencia.png"
     # ordem combinada com o prompt: fotos (rosto) → exemplos de estilo → logo
     # → folha aprovada por último
     referencias = list(fotos) + referencias_extras()
+    # versão atual da mesma pose: vai logo antes da folha, para a nova copiar
+    # enquadramento, braços e mãos e mudar só o que o pedido diz
+    if base and base.exists():
+        referencias.append(base)
+        pedido += (" The reference image right BEFORE the character sheet is the CURRENT approved version of this "
+                   "exact pose: keep its framing, crop, body position, arms, hands, hair and clothing IDENTICAL, "
+                   "and change ONLY what this request asks.")
     if usar_folha and folha.exists():
         referencias.append(folha)
     pasta = SAIDA / nome
@@ -415,7 +422,8 @@ def cmd_poses(a):
                  "Gere a de verdade antes: gerar.py referencia")
     for pose in poses:
         produzir(pose["nome"], pose["prompt"], pose["criterios"], pose["tamanho"],
-                 pose.get("checagens", {}), a.tentativas, a.qualidade, usar_folha=not a.sem_folha)
+                 pose.get("checagens", {}), a.tentativas, a.qualidade, usar_folha=not a.sem_folha,
+                 base=(SAIDA / pose["base"]) if pose.get("base") else None)
 
 
 def cmd_avaliar(a):

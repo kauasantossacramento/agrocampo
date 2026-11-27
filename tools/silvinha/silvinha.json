@@ -95,6 +95,18 @@
       "checagens": {
         "cantos_transparentes": true
       }
+    },
+    {
+      "nome": "apoiada_frente",
+      "uso": "Logo da loja: apoiada em cima da palavra VETERINÁRIA, olhando para quem vê (pedido de 12/11/2026).",
+      "tamanho": "1024x1024",
+      "base": "saindo_de_baixo.png",
+      "prompt": "Same as the current version: only her head, shoulders and upper chest are visible, her body is cut off exactly by the bottom edge of the image, both forearms resting on that bottom edge with the hands lightly overlapping, like leaning on a windowsill. The ONLY change: her head faces the viewer straight on and she looks DIRECTLY INTO THE CAMERA, making eye contact, with the same warm open smile showing teeth. Head upright, not tilted up. The top part of the image is empty (transparent).",
+      "criterios": "Mesmo enquadramento da pose saindo_de_baixo (corpo cortado na borda de baixo, antebraços apoiados, mãos sobrepostas), mas olhando DIRETO para a câmera, cabeça de frente e reta, sorriso aberto; topo vazio.",
+      "checagens": {
+        "borda_ocupada": "inferior",
+        "borda_vazia": "superior"
+      }
     }
   ],
   "aprovacao": {
