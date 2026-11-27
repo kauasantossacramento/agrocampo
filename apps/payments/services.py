@@ -221,6 +221,11 @@ def _confirmar_pedido(pedido, pagamento):
     if pedido.status == PedidoModel.Status.PAGO:
         separar_pedido(pedido)
 
+    link_whats = pedido.link_whatsapp_loja
+    contato = (
+        f"\n\nFalar com a loja no WhatsApp: {link_whats}" if link_whats
+        else "\n\nDúvidas sobre o pedido? Fale com um atendente pelo chat, na página do pedido."
+    )
     notificar(
         destinatario=pedido.usuario,
         tipo=Notificacao.Tipo.PAGAMENTO_CONFIRMADO,
@@ -229,7 +234,7 @@ def _confirmar_pedido(pedido, pagamento):
         mensagem=(
             f"Pedido {pedido.numero} · {pagamento.get_metodo_display()}"
             + (" · frete a combinar" if pedido.frete_a_combinar else "")
-            + f"\n\nFalar com a loja no WhatsApp: {pedido.link_whatsapp_loja}"
+            + contato
         ),
         link=pedido.get_absolute_url(),
         pedido=pedido,
@@ -242,6 +247,12 @@ def _confirmar_pedido(pedido, pagamento):
         link=reverse("dashboard:pedido", args=[pedido.numero]),
         pedido=pedido,
     )
+    # ilha / frete a combinar: a conversa com o atendente já nasce na fila,
+    # para a loja chamar o cliente sem esperar que ele procure
+    if pedido.frete_a_combinar:
+        from apps.assistant.atendimento import abrir_para_frete
+
+        abrir_para_frete(pedido)
 
 
 def _pagamento_recusado(pedido, pagamento):

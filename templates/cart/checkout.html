@@ -40,7 +40,7 @@
                   </span>
                 {% endif %}
                 {% if not e.atendido %}
-                  <span class="badge badge--amber">Confirmamos a entrega por WhatsApp</span>
+                  <span class="badge badge--amber">Confirmamos a entrega {% if site.whatsapp_contato_ativo %}por WhatsApp{% else %}pelo chat do site{% endif %}</span>
                 {% endif %}
               </span>
               {% if e.referencia %}<span class="option__desc">Referência: {{ e.referencia }}</span>{% endif %}
@@ -111,10 +111,14 @@
         <p class="aviso-frete" data-resumo-centro {% if not entrega.somente_centro %}hidden{% endif %}>Entregamos apenas no centro da cidade. Moradores da zona rural retiram o pedido no centro.</p>
         <div data-resumo-combinar {% if not entrega.a_combinar %}hidden{% endif %}>
           <p class="xs muted" style="margin:var(--s-2) 0">Frete a combinar: o pedido fecha sem o frete e a loja combina o valor e o dia com você.</p>
+          {% if site.whatsapp_contato_ativo %}
           <a href="{{ whatsapp_frete }}" target="_blank" rel="noopener" class="btn btn--whats btn--sm btn--block" data-resumo-whats>
             <svg width="16" height="16"><use href="#i-whatsapp"></use></svg>
             Combinar frete pelo WhatsApp
           </a>
+          {% else %}
+          <p class="xs" style="margin:0 0 var(--s-2)"><strong>Depois do pagamento</strong>, um atendente da loja combina o frete com você pelo chat do site, na página do pedido.</p>
+          {% endif %}
         </div>
         <div class="summary__total"><span>Total<small class="muted" data-resumo-sem-frete {% if not entrega.a_combinar %}hidden{% endif %}> (sem o frete)</small></span><span data-resumo-total>R$ {{ total|floatformat:2 }}</span></div>
         {% if carrinho.abaixo_do_minimo %}
@@ -148,7 +152,7 @@
       $('[data-resumo-centro]').hidden = !d.freteCentro;
       $('[data-resumo-combinar]').hidden = !d.freteCombinar;
       $('[data-resumo-sem-frete]').hidden = !d.freteCombinar;
-      if (d.freteWhats) $('[data-resumo-whats]').href = d.freteWhats;
+      if (d.freteWhats && $('[data-resumo-whats]')) $('[data-resumo-whats]').href = d.freteWhats;
     });
   });
 })();

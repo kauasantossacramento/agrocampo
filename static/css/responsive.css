@@ -567,3 +567,87 @@ pre, code { overflow-x: auto; max-width: 100%; }
   .product__media img, .product__media::after { transition: none; }
   .product:hover .product__media::after { transform: translateX(-120%); }
 }
+
+/* ═══════════════════════════════ Atendimento humano — painel */
+.atd { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: var(--s-5); align-items: start; }
+.atd .card { padding: 0; overflow: hidden; }
+.atd__fila-topo { padding: var(--s-4); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--s-3); }
+.atd__fila-topo > div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.atd__filtros { display: flex; gap: 4px; background: var(--cream-deep); padding: 3px; border-radius: 999px; }
+.atd__filtros button { flex: 1; border: 0; background: none; padding: 6px 8px; border-radius: 999px; font: 600 var(--fs-xs)/1 var(--font-body); color: var(--ink-3); cursor: pointer; }
+.atd__filtros button.is-ativo { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+.atd__lista { max-height: 68vh; overflow-y: auto; }
+.atd__item { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: var(--s-3) var(--s-4); border: 0; border-bottom: 1px solid var(--line); background: #fff; cursor: pointer; font: inherit; }
+.atd__item:hover { background: var(--cream); }
+.atd__item.is-aberto { background: var(--yellow-wash); box-shadow: inset 3px 0 0 var(--red); }
+.atd__item.is-aguardando .atd__item-topo strong::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--red); animation: atd-pulsa 1.2s infinite; }
+@keyframes atd-pulsa { 50% { opacity: .3; } }
+.atd__item-topo { display: flex; justify-content: space-between; gap: var(--s-2); }
+.atd__item-assunto { font-size: var(--fs-sm); color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.atd__item-pe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.atd__conversa { display: flex; flex-direction: column; min-height: 60vh; }
+.atd__vazio { margin: auto; text-align: center; padding: var(--s-10); max-width: 420px; }
+.atd__vazio img { margin: 0 auto var(--s-3); }
+.atd__cab { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-4); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.atd__cab > div:first-child { display: flex; flex-direction: column; gap: 3px; }
+.atd__acoes { display: flex; gap: var(--s-2); align-items: flex-start; flex-wrap: wrap; }
+.atd__msgs { flex: 1; height: 52vh; overflow-y: auto; padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-2); background: var(--cream); }
+.atd__msg { max-width: 75%; padding: var(--s-2) var(--s-3); border-radius: 14px; font-size: var(--fs-sm); line-height: 1.45; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.07); align-self: flex-start; word-break: break-word; }
+.atd__msg-quem { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.atd__msg--silvinha { background: var(--yellow-wash); }
+.atd__msg--atendente { align-self: flex-end; background: var(--green-deep); color: #fff; }
+.atd__msg--atendente .atd__msg-quem { color: rgba(255,255,255,.75); }
+.atd__msg--sistema { align-self: center; background: none; box-shadow: none; color: var(--muted); font-size: var(--fs-xs); text-align: center; }
+.atd__form { display: flex; gap: var(--s-2); padding: var(--s-3); border-top: 1px solid var(--line); }
+.atd__form textarea { flex: 1; resize: none; }
+@media (max-width: 900px) { .atd { grid-template-columns: 1fr; } .atd__lista { max-height: 40vh; } }
+
+/* ═══════════════════════════════ Atendimento humano — chat do cliente */
+.silvinha__atalho { display: flex; justify-content: center; padding: 0 var(--s-3) var(--s-2); }
+.silvinha__atalho button { border: 1px dashed var(--line-strong); background: #fff; color: var(--ink-3); border-radius: 999px; padding: 5px 12px; font: 600 var(--fs-xs)/1.2 var(--font-body); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.silvinha__atalho button:hover { border-color: var(--green); color: var(--green-deep); }
+.silvinha.modo-atendente .silvinha__topo { background: var(--green-deep); }
+.silvinha.modo-atendente .silvinha__atalho { display: none; }
+.silvinha__topo-pessoa { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--green-deep); font: 800 1rem/1 Poppins, sans-serif; flex: none; position: relative; }
+.silvinha__topo-pessoa::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 50%; background: var(--muted-2); border: 2px solid var(--green-deep); }
+.silvinha__topo-pessoa.is-online::after { background: #6EE7A0; }
+.silvinha__msg--atendente { align-self: flex-start; background: #fff; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 3px solid var(--green); }
+.silvinha__msg-quem { display: block; font-size: 11px; font-weight: 700; color: var(--green-deep); margin-bottom: 2px; }
+.silvinha__msg--sistema { align-self: center; max-width: 94%; background: rgba(47,158,68,.08); color: var(--green-deep); font-size: var(--fs-xs); text-align: center; border-radius: 12px; padding: 6px 12px; }
+.silvinha__espera { align-self: center; display: flex; align-items: center; gap: 8px; font-size: var(--fs-xs); color: var(--ink-3); background: #fff; border-radius: 999px; padding: 6px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+.silvinha__espera i { display: inline-flex; gap: 3px; }
+.silvinha__espera i b { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: silvinha-pensa 1s infinite ease-in-out; }
+.silvinha__espera i b:nth-child(2) { animation-delay: .15s; }
+.silvinha__espera i b:nth-child(3) { animation-delay: .3s; }
+.silvinha__chamar { align-self: stretch; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.silvinha__chamar input { width: 100%; }
+.silvinha__chamar .btn { background: var(--green-deep); border-color: var(--green-deep); }
+.silvinha__btn-atendente { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; border: 0; border-radius: 999px; padding: 7px 14px; background: var(--green-deep); color: #fff; font: 600 var(--fs-xs)/1.2 var(--font-body); cursor: pointer; }
+.silvinha__voltar { border: 0; background: none; color: rgba(255,255,255,.85); font: 600 11px/1 var(--font-body); text-decoration: underline; cursor: pointer; padding: 0; text-align: left; }
+.silvinha__selo { position: absolute; top: 8px; right: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font: 700 12px/22px var(--font-body); text-align: center; box-shadow: 0 0 0 3px #fff; animation: silvinha-selo 1.4s infinite; }
+.silvinha__selo[hidden] { display: none; }
+@keyframes silvinha-selo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+
+/* balão animado depois da compra: a Silvinha apresenta o atendimento da loja */
+.silvinha__convite--atendente { max-width: 250px; border: 2px solid var(--green); }
+.silvinha__convite--atendente .silvinha__convite-texto strong { color: var(--green-deep); display: block; margin-bottom: 2px; }
+.silvinha__convite-acao { display: inline-flex; margin: 0 14px 12px; gap: 6px; align-items: center; border: 0; border-radius: 999px; padding: 7px 14px; background: var(--green-deep); color: #fff; font: 600 var(--fs-xs)/1.2 var(--font-body); cursor: pointer; }
+.silvinha.mostra-convite .silvinha__convite--atendente { animation: atd-balao .6s var(--ease-spring, ease) both; }
+@keyframes atd-balao { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 70% { transform: translateY(-3px) scale(1.03); } 100% { opacity: 1; transform: none; } }
+
+/* cartão "fale com um atendente" na página do pedido */
+.atd-pedido { display: flex; gap: var(--s-4); align-items: center; text-align: left; max-width: 480px; margin: var(--s-5) auto 0; padding: var(--s-4); border-radius: var(--r-lg); background: linear-gradient(135deg, var(--green-wash), #fff); border: 1px solid #BFE3C4; }
+.atd-pedido__ilustra { position: relative; width: 74px; height: 64px; flex: none; }
+.atd-pedido__ilustra span { position: absolute; border-radius: 12px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.1); height: 20px; animation: atd-bolha 3.2s infinite; }
+.atd-pedido__ilustra span:nth-child(1) { left: 0; top: 2px; width: 52px; border-bottom-left-radius: 3px; }
+.atd-pedido__ilustra span:nth-child(2) { right: 0; top: 23px; width: 46px; background: var(--green-deep); border-bottom-right-radius: 3px; animation-delay: .6s; }
+.atd-pedido__ilustra span:nth-child(3) { left: 6px; top: 44px; width: 34px; animation-delay: 1.2s; display: flex; gap: 3px; align-items: center; justify-content: center; }
+.atd-pedido__ilustra span:nth-child(3) b { width: 4px; height: 4px; border-radius: 50%; background: var(--green); animation: silvinha-pensa 1s infinite; }
+.atd-pedido__ilustra span:nth-child(3) b:nth-child(2) { animation-delay: .15s; }
+.atd-pedido__ilustra span:nth-child(3) b:nth-child(3) { animation-delay: .3s; }
+@keyframes atd-bolha { 0%, 8% { opacity: 0; transform: translateY(6px) scale(.8); } 16%, 80% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+.atd-pedido p { margin: 0 0 var(--s-2); }
+.atd-pedido .btn { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  .atd-pedido__ilustra span, .silvinha__selo, .silvinha.mostra-convite .silvinha__convite--atendente { animation: none; opacity: 1; }
+}

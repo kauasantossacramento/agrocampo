@@ -41,6 +41,9 @@ def operador_requerido(view):
             destino = f"{reverse('accounts:entrar')}?next={quote(request.get_full_path())}"
             return redirect(destino)
         if not request.user.e_operador:
+            # atendente de loja: o painel dele é só a fila do chat
+            if request.user.pode_atender:
+                return redirect("dashboard:atendimento")
             return render(request, "dashboard/sem_permissao.html", status=403)
         return view(request, *args, **kwargs)
 
@@ -865,7 +868,7 @@ def gestao(request, slug):
             "total": qs.count(),
             "busca": busca,
             # a barra lateral acende "Entrega" para cidades/localidades/avisos
-            "secao": "entrega" if secao.grupo == "Entrega" else "conteudo",
+            "secao": {"Entrega": "entrega", "Atendimento": "atendimento"}.get(secao.grupo, "conteudo"),
             "metricas": _metricas(),
         },
     )

@@ -190,7 +190,7 @@
                 <div class="assinatura-caixa__confirma small" data-assinatura-confirma>
                   <svg width="16" height="16" style="color:var(--green);flex:none"><use href="#i-check"></use></svg>
                   <span>Confirmado: você recebe <strong>{{ produto.nome }}</strong> a cada <strong data-assinatura-dias>30 dias</strong>.
-                  Com cartão salvo, cobramos automaticamente na data; sem cartão, avisamos por WhatsApp e e-mail para você pagar.</span>
+                  Com cartão salvo, cobramos automaticamente na data; sem cartão, avisamos {% if site.whatsapp_contato_ativo %}por WhatsApp e e-mail{% else %}por e-mail e aqui no site{% endif %} para você pagar.</span>
                 </div>
               </div>
               <input type="hidden" name="recorrente" value="0" data-assinatura-flag>

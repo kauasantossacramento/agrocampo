@@ -39,7 +39,7 @@
   {% block barra_app %}{% include 'partials/barra_app.html' %}{% endblock %}
   {% include 'partials/promo_modal.html' %}
   {% include 'partials/pwa_convite.html' %}
-  {% include 'partials/assistente.html' %}
+  {% block assistente %}{% include 'partials/assistente.html' %}{% endblock %}
 
   {# mensagens do Django viram toasts via JS #}
   {% for message in messages %}
@@ -47,7 +47,7 @@
   {% endfor %}
 
   <script src="{% static 'js/app.js' %}" defer></script>
-  {% if site.assistente_ativo and mostrar_assistente %}<script src="{% static 'js/assistente.js' %}" defer></script>{% endif %}
+  {% if site.assistente_ativo and mostrar_assistente or site.assistente_ativo and request.session.atendimento_id %}<script src="{% static 'js/assistente.js' %}" defer></script>{% endif %}
   <script>
     // registra o service worker do PWA (silencioso se o navegador nao suportar)
     if ('serviceWorker' in navigator) {

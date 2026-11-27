@@ -239,6 +239,17 @@ class SiteConfig(TimeStampedModel):
     )
 
     # -------------------------------------------------- balão do WhatsApp
+    # Interruptor geral (pedido de 27/11/2026): com ele desligado, nenhum
+    # botão ou link de WhatsApp aparece para o cliente — o contato com a loja
+    # passa a ser o chat do site (Silvinha + atendentes). Religar devolve
+    # tudo como era, sem mexer em número nem mensagem.
+    whatsapp_contato_ativo = models.BooleanField(
+        "mostrar o WhatsApp para os clientes", default=False,
+        help_text=(
+            "Desligado, os botões e links de WhatsApp somem do site e o cliente "
+            "fala com a loja pelo chat (Silvinha e atendentes)."
+        ),
+    )
     whatsapp_flutuante = models.BooleanField(
         "botão flutuante do WhatsApp", default=True
     )
@@ -481,6 +492,9 @@ class SiteConfig(TimeStampedModel):
 
     @property
     def whatsapp_url(self):
+        # vazio = nenhum botão de WhatsApp no site (rodapé, balão, páginas)
+        if not self.whatsapp_contato_ativo:
+            return ""
         numero = "".join(c for c in self.whatsapp if c.isdigit())
         return f"https://wa.me/{numero}" if numero else ""
 

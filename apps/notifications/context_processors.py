@@ -10,7 +10,14 @@ def notifications_context(request):
     else:
         qs = Notificacao.objects.do_usuario(request.user)
 
-    return {
+    contexto = {
         "notificacoes": qs[:8],
         "notificacoes_nao_lidas": qs.nao_lidas().count(),
     }
+    # selo "Atendimento" no menu do painel: clientes esperando uma pessoa
+    if request.path.startswith("/painel") and request.user.pode_atender:
+        from apps.assistant.models import Atendimento
+
+        contexto["atendimentos_aguardando"] = Atendimento.objects.filter(
+            status=Atendimento.Status.AGUARDANDO).count()
+    return contexto

@@ -105,7 +105,7 @@ class Pedido(TimeStampedModel):
     frete_a_combinar = models.BooleanField(
         default=False,
         help_text="Entrega em ilha ou local sem preço fixo: o frete não está no total "
-                  "e é combinado com o cliente pelo WhatsApp.",
+                  "e é combinado com o cliente pelo chat do site (ou WhatsApp, se ligado).",
     )
     localidade_entrega = models.CharField(
         "localidade de entrega", max_length=120, blank=True,

@@ -242,12 +242,15 @@
     raiz.classList.remove('mostra-convite');
     setTimeout(() => { convite.hidden = true; }, 300);
   }
-  if (convite && lerDia('silvinha_convite_fechado') !== hoje) {
+  // na página do pedido quem fala é o balão do atendimento, não o convite de dúvidas
+  if (convite && lerDia('silvinha_convite_fechado') !== hoje && !raiz.dataset.pedidoFeito) {
     const segundos = Math.max(1, Number(convite.dataset.segundos) || 4);
     const aoRolar = () => {
       window.removeEventListener('scroll', aoRolar);
       setTimeout(() => {
         if (!janela.hidden) return;
+        const balao = raiz.querySelector('[data-atd-convite]');
+        if (balao && !balao.hidden) return;
         convite.hidden = false;
         requestAnimationFrame(() => raiz.classList.add('mostra-convite'));
       }, segundos * 1000);
@@ -328,9 +331,304 @@
     setTimeout(() => perguntar('Estou procurando ' + termo + '. Qual você me indica?'), 0);
   }
 
+  /* ═══════════════════════════════ atendimento humano (pedido de 27/11/2026)
+     O mesmo chat, com uma pessoa da loja do outro lado. A Silvinha entende a
+     situação e encaminha ([[ATENDENTE]] → acao.tipo 'atendente'); na página
+     do pedido o cliente chama direto. A conversa vive no servidor (sessão +
+     usuário): troca de página e ela continua. Mensagens novas chegam por
+     consulta periódica — rápida com a janela aberta, lenta com ela fechada. */
+  const atd = {
+    url: raiz.dataset.atdUrl, abrir: raiz.dataset.atdAbrir,
+    enviar: raiz.dataset.atdEnviar, encerrar: raiz.dataset.atdEncerrar,
+    pedido: raiz.dataset.pedido || '',
+    modo: 'silvinha', estado: null, ultimoId: 0, vistoId: 0, timer: null, rascunho: false,
+  };
+  const listaAtd = raiz.querySelector('[data-atd-mensagens]');
+  const topoSil = raiz.querySelector('[data-topo-silvinha]');
+  const topoAtd = raiz.querySelector('[data-topo-atendente]');
+  const selo = raiz.querySelector('[data-atd-selo]');
+  const CHAVE_VISTO = 'silvinha:atd-visto';
+  try { atd.vistoId = parseInt(sessionStorage.getItem(CHAVE_VISTO) || '0', 10) || 0; } catch (e) {}
+
+  async function atdPost(url, dados) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: JSON.stringify(dados || {}) });
+    return r.json().catch(() => ({}));
+  }
+
+  function modo(novo) {
+    atd.modo = novo;
+    const humano = novo === 'atendente';
+    raiz.classList.toggle('modo-atendente', humano);
+    topoSil.hidden = humano; topoAtd.hidden = !humano;
+    lista.hidden = humano; listaAtd.hidden = !humano;
+    raiz.querySelector('[data-rodape-silvinha]').hidden = humano;
+    raiz.querySelector('[data-rodape-atendente]').hidden = !humano;
+    campo.placeholder = humano ? 'Escreva para o atendente…' : 'Escreva sua dúvida…';
+    if (humano) { marcarVisto(); listaAtd.scrollTop = listaAtd.scrollHeight; }
+    agendar();
+  }
+
+  function cabecalho() {
+    const e = atd.estado;
+    const nome = raiz.querySelector('[data-atd-nome]');
+    const status = raiz.querySelector('[data-atd-status]');
+    const ini = raiz.querySelector('[data-atd-inicial]');
+    raiz.querySelector('[data-atd-encerrar]').hidden = !(e && e.aberto);
+    if (e && e.atendente) {
+      nome.textContent = e.atendente.nome + ' · ' + e.atendente.loja;
+      ini.textContent = (e.atendente.nome || 'A').trim().charAt(0).toUpperCase();
+      ini.classList.toggle('is-online', !!e.atendente.online);
+      status.textContent = e.atendente.online ? 'Atendente online agora' : 'Atendente da loja · responde aqui';
+    } else {
+      nome.textContent = 'Atendimento da loja';
+      ini.textContent = 'A';
+      ini.classList.toggle('is-online', !!(e && e.equipe_online));
+      status.textContent = !e ? 'Conte o que você precisa' : (e.aberto
+        ? (e.equipe_online ? 'Chamando um atendente…' : 'Equipe fora do chat agora: deixe sua mensagem')
+        : 'Atendimento encerrado');
+    }
+  }
+
+  function msgAtd(m) {
+    const el = document.createElement('div');
+    if (m.autor === 'sistema') { el.className = 'silvinha__msg silvinha__msg--sistema'; el.textContent = m.texto; }
+    else if (m.autor === 'cliente') { el.className = 'silvinha__msg silvinha__msg--eu'; el.innerHTML = render(m.texto); }
+    else if (m.autor === 'silvinha') { el.className = 'silvinha__msg silvinha__msg--ela'; el.innerHTML = render(m.texto); }
+    else {
+      el.className = 'silvinha__msg silvinha__msg--atendente';
+      el.innerHTML = '<span class="silvinha__msg-quem">' + esc(m.nome || 'Atendente') + (m.loja ? ' · ' + esc(m.loja) : '') + '</span>' + render(m.texto);
+    }
+    return el;
+  }
+
+  function esperaAtd() {
+    let el = listaAtd.querySelector('.silvinha__espera');
+    const aguardando = atd.estado && atd.estado.aberto && !atd.estado.atendente;
+    if (!aguardando) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'silvinha__espera'; }
+    el.innerHTML = '<i><b></b><b></b><b></b></i>' + (atd.estado.equipe_online
+      ? 'Um atendente vai entrar na conversa'
+      : 'Assim que um atendente estiver disponível, ele responde aqui' + (atd.estado.horario ? ' (' + esc(atd.estado.horario) + ')' : ''));
+    listaAtd.appendChild(el);
+  }
+
+  function aplicar(e, inteiro) {
+    if (!e || e.aberto === false && !e.id) { atd.estado = null; return; }
+    atd.estado = e;
+    if (inteiro) { listaAtd.innerHTML = ''; atd.ultimoId = 0; }
+    let novasDoAtendente = 0, ultimaFala = '';
+    (e.mensagens || []).forEach(m => {
+      if (m.id <= atd.ultimoId) return;
+      listaAtd.appendChild(msgAtd(m));
+      atd.ultimoId = m.id;
+      if (m.autor === 'atendente' && m.id > atd.vistoId) { novasDoAtendente++; ultimaFala = (m.nome || 'Atendente') + ': ' + m.texto; }
+    });
+    esperaAtd();
+    cabecalho();
+    listaAtd.scrollTop = listaAtd.scrollHeight;
+    const vendo = !janela.hidden && atd.modo === 'atendente';
+    if (vendo) marcarVisto();
+    else if (novasDoAtendente) avisarNova(ultimaFala);
+    if (!e.aberto) { pararTimer(); }
+  }
+
+  function marcarVisto() {
+    atd.vistoId = Math.max(atd.vistoId, atd.ultimoId);
+    try { sessionStorage.setItem(CHAVE_VISTO, String(atd.vistoId)); } catch (e) {}
+    selo.hidden = true; selo.textContent = '';
+  }
+
+  function avisarNova(texto) {
+    const n = (parseInt(selo.textContent, 10) || 0) + 1;
+    selo.textContent = n; selo.hidden = false;
+    mostrarBalaoAtd('Nova mensagem 💬', texto.length > 90 ? texto.slice(0, 88) + '…' : texto, true);
+  }
+
+  async function consultar(inteiro) {
+    try {
+      const r = await fetch(atd.url + '?depois=' + (inteiro ? 0 : atd.ultimoId), { headers: { Accept: 'application/json' } });
+      const e = await r.json();
+      if (!e.aberto && !e.id) { atd.estado = null; pararTimer(); return; }
+      aplicar(e, inteiro);
+    } catch (err) { /* tenta de novo no próximo ciclo */ }
+  }
+
+  function pararTimer() { if (atd.timer) clearTimeout(atd.timer); atd.timer = null; }
+  function agendar() {
+    pararTimer();
+    if (!atd.estado || !atd.estado.aberto) return;
+    const rapido = !janela.hidden && atd.modo === 'atendente' && !document.hidden;
+    atd.timer = setTimeout(async () => { await consultar(false); agendar(); }, rapido ? 3000 : 12000);
+  }
+  document.addEventListener('visibilitychange', agendar);
+
+  /* abre o modo atendente; sem conversa aberta, prepara um rascunho (página do pedido) */
+  function irParaAtendente(textoInicial) {
+    abrir();
+    if (!atd.estado) {
+      atd.rascunho = true;
+      listaAtd.innerHTML = '';
+      listaAtd.appendChild(msgAtd({ autor: 'sistema', texto: atd.pedido
+        ? 'Conte o que você precisa sobre o pedido ' + atd.pedido + '. Um atendente da loja responde aqui mesmo.'
+        : 'Conte o que você precisa. Um atendente da loja responde aqui mesmo.' }));
+      cabecalho();
+    }
+    modo('atendente');
+    if (textoInicial) { campo.value = textoInicial; }
+    setTimeout(() => campo.focus(), 60);
+  }
+
+  async function chamarAtendente(resumo, extras) {
+    const dados = Object.assign({ assunto: resumo, historico: historico.slice(-10), pedido: atd.pedido }, extras || {});
+    const e = await atdPost(atd.abrir, dados);
+    if (e.precisa_nome) { cartaoNome(resumo); return false; }
+    if (!e.ok) { adicionar('assistente', e.erro || 'Não consegui chamar um atendente agora. Tente de novo em instantes.'); return false; }
+    atd.rascunho = false;
+    aplicar(e, true);
+    modo('atendente');
+    return true;
+  }
+
+  /* visitante sem conta: só o nome (e um contato, se quiser) para a loja saber com quem fala */
+  function cartaoNome(resumo) {
+    const el = document.createElement('form');
+    el.className = 'silvinha__chamar';
+    el.innerHTML = '<strong>Para o atendente saber com quem fala:</strong>'
+      + '<input type="text" name="nome" placeholder="Seu nome" autocomplete="name" required maxlength="80">'
+      + '<input type="text" name="contato" placeholder="Telefone ou e-mail (opcional)" autocomplete="tel" maxlength="120">'
+      + '<button type="submit" class="btn btn--primary btn--sm">Chamar atendente</button>';
+    el.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const b = el.querySelector('button'); b.disabled = true; b.textContent = 'Chamando…';
+      const ok = await chamarAtendente(resumo, { nome: el.nome.value, contato: el.contato.value });
+      if (ok) el.remove(); else { b.disabled = false; b.textContent = 'Chamar atendente'; }
+    });
+    lista.appendChild(el);
+    lista.scrollTop = lista.scrollHeight;
+    setTimeout(() => el.nome.focus(), 60);
+  }
+
+  function botaoAtendente(resumo) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'silvinha__btn-atendente';
+    b.innerHTML = '<svg width="13" height="13" aria-hidden="true"><use href="#i-usuario"></use></svg> Falar com um atendente';
+    b.addEventListener('click', () => { b.remove(); chamarAtendente(resumo); });
+    lista.appendChild(b);
+    lista.scrollTop = lista.scrollHeight;
+  }
+
+  async function enviarAtendente(texto) {
+    if (atd.rascunho || !atd.estado || !atd.estado.aberto) {
+      // primeira mensagem (página do pedido) já abre a conversa com ela como assunto
+      const e = await atdPost(atd.abrir, { assunto: texto.slice(0, 200), mensagem: texto, pedido: atd.pedido });
+      if (e.precisa_nome) { modo('silvinha'); cartaoNome(texto); return; }
+      if (!e.ok) { listaAtd.appendChild(msgAtd({ autor: 'sistema', texto: e.erro || 'Não foi possível enviar agora.' })); return; }
+      atd.rascunho = false;
+      aplicar(e, true); agendar();
+      return;
+    }
+    listaAtd.appendChild(msgAtd({ autor: 'cliente', texto }));
+    listaAtd.scrollTop = listaAtd.scrollHeight;
+    const r = await atdPost(atd.enviar, { texto });
+    if (!r.ok) listaAtd.appendChild(msgAtd({ autor: 'sistema', texto: r.erro || 'Não foi possível enviar agora.' }));
+    else atd.ultimoId = Math.max(atd.ultimoId, r.id);   // não duplica quando a consulta trouxer de volta
+    agendar();
+  }
+
+  raiz.querySelector('[data-atd-voltar]').addEventListener('click', () => modo('silvinha'));
+  raiz.querySelector('[data-atd-encerrar]').addEventListener('click', async () => {
+    if (!confirm('Encerrar o atendimento?')) return;
+    await atdPost(atd.encerrar, {});
+    atd.estado = null; pararTimer();
+    listaAtd.appendChild(msgAtd({ autor: 'sistema', texto: 'Atendimento encerrado. Obrigado pelo contato!' }));
+    setTimeout(() => modo('silvinha'), 1400);
+  });
+  const fechar2 = raiz.querySelector('[data-silvinha-fechar-2]');
+  fechar2.addEventListener('click', () => { fecharJanela(); agendar(); });
+  fechar.addEventListener('click', () => agendar());
+  raiz.querySelector('[data-atd-pedir]').addEventListener('click', () => {
+    if (atd.estado && atd.estado.aberto) { modo('atendente'); return; }
+    // na página do pedido a pessoa já sabe o assunto: vai direto
+    if (atd.pedido) { irParaAtendente(); return; }
+    // nas outras, a Silvinha pergunta a situação antes de encaminhar
+    perguntar('Quero falar com um atendente.');
+  });
+  botao.addEventListener('click', () => {
+    if (!janela.hidden && atd.estado && atd.estado.aberto && atd.modo === 'atendente') marcarVisto();
+    if (!janela.hidden && atd.estado && atd.estado.aberto && !selo.hidden) modo('atendente');
+    agendar();
+  });
+
+  /* balão animado: depois da compra ela apresenta o atendimento; também avisa resposta nova */
+  const balaoAtd = raiz.querySelector('[data-atd-convite]');
+  function mostrarBalaoAtd(titulo, texto, resposta) {
+    if (!balaoAtd || !janela.hidden) return;
+    if (convite) { convite.hidden = true; raiz.classList.remove('mostra-convite'); }
+    balaoAtd.querySelector('[data-atd-convite-titulo]').textContent = titulo;
+    balaoAtd.querySelector('[data-atd-convite-texto]').textContent = texto;
+    balaoAtd.dataset.resposta = resposta ? '1' : '';
+    balaoAtd.hidden = false;
+    requestAnimationFrame(() => raiz.classList.add('mostra-convite'));
+  }
+  function esconderBalaoAtd() {
+    if (!balaoAtd || balaoAtd.hidden) return;
+    raiz.classList.remove('mostra-convite');
+    setTimeout(() => { balaoAtd.hidden = true; }, 300);
+  }
+  if (balaoAtd) {
+    balaoAtd.querySelectorAll('[data-atd-convite-abrir]').forEach(b => b.addEventListener('click', () => {
+      esconderBalaoAtd();
+      if (atd.estado && atd.estado.aberto) { abrir(); modo('atendente'); } else irParaAtendente();
+    }));
+    balaoAtd.querySelector('[data-atd-convite-fechar]').addEventListener('click', () => {
+      esconderBalaoAtd();
+      if (atd.pedido) marcarDia('atd_balao_' + atd.pedido);
+    });
+  }
+
+  /* links e botões da página (pedido, frete a combinar) que chamam o atendente */
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest && e.target.closest('[data-chamar-atendente]');
+    if (!link) return;
+    e.preventDefault();
+    esconderBalaoAtd();
+    if (atd.estado && atd.estado.aberto) { abrir(); modo('atendente'); if (link.dataset.chamarAtendente) campo.value = link.dataset.chamarAtendente; return; }
+    if (atd.pedido) irParaAtendente(link.dataset.chamarAtendente || '');
+    else perguntar(link.dataset.chamarAtendente || 'Quero falar com um atendente.');
+  });
+
+  // conversa já aberta (de outra página, ou criada pela loja para combinar o frete)?
+  if (raiz.dataset.atdAtivo || logado) {
+    consultar(true).then(() => {
+      if (atd.estado && atd.estado.aberto) {
+        agendar();
+        if (atd.ultimoId > atd.vistoId && atd.estado.mensagens.some(m => m.autor === 'atendente' && m.id > atd.vistoId)) {
+          selo.textContent = '•'; selo.hidden = false;
+        }
+      }
+      // página do pedido feito, sem conversa: o balão apresenta o atendimento
+      if (raiz.dataset.pedidoFeito && !(atd.estado && atd.estado.aberto) && lerDia('atd_balao_' + atd.pedido) !== hoje) {
+        const frete = raiz.dataset.freteCombinar;
+        setTimeout(() => mostrarBalaoAtd(
+          'Pedido feito! 🎉',
+          frete ? 'O frete para ' + frete + ' é combinado com um atendente da loja aqui no chat.'
+                : 'Precisa de algo? Um atendente da loja fala com você aqui mesmo, pelo chat.'), 1600);
+      } else if (raiz.dataset.pedidoFeito && atd.estado && atd.estado.aberto && atd.estado.pedido === atd.pedido) {
+        setTimeout(() => mostrarBalaoAtd('Atendimento do pedido', 'A loja abriu uma conversa sobre o seu pedido. Toque para ver.'), 1600);
+      }
+    });
+  }
+
   let ocupado = false;
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (atd.modo === 'atendente') {
+      const texto = campo.value.trim();
+      if (!texto) return;
+      campo.value = '';
+      enviarAtendente(texto);
+      return;
+    }
     const pergunta = campo.value.trim();
     if (!pergunta || ocupado) return;
     ocupado = true;
@@ -352,6 +650,8 @@
       guardar();
       if (dados.produtos && dados.produtos.length) cartoesProdutos(dados.produtos);
       if (dados.acao && dados.acao.tipo === 'comprar') cartaoCompra(dados.acao);
+      if (dados.acao && dados.acao.tipo === 'atendente') setTimeout(() => chamarAtendente(dados.acao.resumo), 700);
+      else if (dados.oferecer_atendente) botaoAtendente(pergunta);
     } catch (err) {
       espera.classList.remove('is-pensando');
       espera.textContent = 'Sem conexão agora. Tente de novo em instantes.';

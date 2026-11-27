@@ -4,7 +4,7 @@
   A foto da personagem vem do painel; sem foto, a inicial do nome.
 {% endcomment %}
 {% load static %}
-{% if site.assistente_ativo and mostrar_assistente %}
+{% if site.assistente_ativo and mostrar_assistente or site.assistente_ativo and request.session.atendimento_id %}
 <div class="silvinha" id="silvinha"
      data-img-pensando="{% static 'img/silvinha/pensando.webp' %}"
      {% if site.silvinha_apontar and request.path == '/' %}
@@ -16,7 +16,16 @@
      data-logado="{% if user.is_authenticated %}1{% else %}0{% endif %}"
      data-csrf="{{ csrf_token }}"
      {% if produto %}data-produto="{{ produto.slug }}"{% endif %}
-     data-nome="{{ site.assistente_nome }}">
+     data-nome="{{ site.assistente_nome }}"
+     data-atd-url="{% url 'assistant:atendimento' %}"
+     data-atd-abrir="{% url 'assistant:atendimento_abrir' %}"
+     data-atd-enviar="{% url 'assistant:atendimento_enviar' %}"
+     data-atd-encerrar="{% url 'assistant:atendimento_encerrar' %}"
+     {% if request.session.atendimento_id %}data-atd-ativo="1"{% endif %}
+     {% if pedido_chat %}data-pedido="{{ pedido_chat.numero }}"
+       {% if pedido_chat.status in 'pago aprovado em_separacao enviado entregue' %}data-pedido-feito="1"{% endif %}
+       {% if pedido_chat.frete_a_combinar %}data-frete-combinar="{{ pedido_chat.localidade_entrega }}"{% endif %}
+     {% endif %}>
   {% comment %}
     A própria Silvinha é o botão da conversa (pedido de 09/11/2026): antes
     eram um balão redondo e, ao mesmo tempo, ela subindo da borda — duas
@@ -27,7 +36,21 @@
           aria-expanded="false" aria-controls="silvinha-janela"
           aria-label="Conversar com {{ site.assistente_nome }}: tire suas dúvidas">
     <img src="{% static 'img/silvinha/saindo-de-baixo.webp' %}" alt="" class="silvinha__figura">
+    <span class="silvinha__selo" data-atd-selo hidden aria-label="mensagens novas do atendente"></span>
   </button>
+  {# depois da compra: ela apresenta o atendimento da loja num balão animado #}
+  <div class="silvinha__convite silvinha__convite--atendente" data-atd-convite hidden>
+    <button type="button" class="silvinha__convite-texto" data-atd-convite-abrir>
+      <strong data-atd-convite-titulo>Pedido feito! 🎉</strong>
+      <span data-atd-convite-texto>Precisa de algo? Um atendente da loja fala com você aqui mesmo, pelo chat.</span>
+    </button>
+    <button type="button" class="silvinha__convite-acao" data-atd-convite-abrir>
+      <svg width="14" height="14" aria-hidden="true"><use href="#i-chat"></use></svg> Falar com um atendente
+    </button>
+    <button type="button" class="silvinha__convite-fechar" data-atd-convite-fechar aria-label="Fechar aviso">
+      <svg width="12" height="12" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </div>
   {% if site.silvinha_espiar %}
     {# fora do botão para poder ter o próprio X; aparece depois de a pessoa rolar a página #}
     <div class="silvinha__convite" data-silvinha-convite hidden
@@ -43,7 +66,7 @@
 
   <section class="silvinha__janela" id="silvinha-janela" hidden
            role="dialog" aria-label="Conversa com {{ site.assistente_nome }}">
-    <header class="silvinha__topo">
+    <header class="silvinha__topo" data-topo-silvinha>
       <img src="{% if site.assistente_imagem %}{{ site.assistente_imagem.url }}{% else %}{% static 'img/silvinha/avatar.webp' %}{% endif %}"
            alt="" class="silvinha__avatar silvinha__avatar--sm">
       <div>
@@ -51,6 +74,21 @@
         <span class="xs">Assistente virtual da {{ site.nome_loja }}</span>
       </div>
       <button type="button" class="icon-btn" data-silvinha-fechar aria-label="Fechar">
+        <svg width="18" height="18"><use href="#i-x"></use></svg>
+      </button>
+    </header>
+    {# atendimento humano: o mesmo chat, com uma pessoa da loja do outro lado #}
+    <header class="silvinha__topo" data-topo-atendente hidden>
+      <span class="silvinha__topo-pessoa" data-atd-inicial>A</span>
+      <div>
+        <strong data-atd-nome>Atendimento da loja</strong>
+        <span class="xs" data-atd-status>Chamando um atendente…</span>
+        <span style="display:flex;gap:10px;margin-top:3px">
+          <button type="button" class="silvinha__voltar" data-atd-voltar>← Voltar para a {{ site.assistente_nome }}</button>
+          <button type="button" class="silvinha__voltar" data-atd-encerrar hidden>Encerrar</button>
+        </span>
+      </div>
+      <button type="button" class="icon-btn" data-silvinha-fechar-2 aria-label="Fechar">
         <svg width="18" height="18"><use href="#i-x"></use></svg>
       </button>
     </header>
@@ -62,6 +100,14 @@
       </div>
     </div>
 
+    <div class="silvinha__mensagens" data-atd-mensagens aria-live="polite" hidden></div>
+
+    <div class="silvinha__atalho">
+      <button type="button" data-atd-pedir>
+        <svg width="13" height="13" aria-hidden="true"><use href="#i-usuario"></use></svg>
+        Falar com um atendente
+      </button>
+    </div>
     <form class="silvinha__form" data-silvinha-form>
       <input type="text" name="pergunta" maxlength="600" autocomplete="off"
              placeholder="Escreva sua dúvida…" aria-label="Sua mensagem" required>
@@ -69,8 +115,11 @@
         <svg width="18" height="18"><use href="#i-seta-dir"></use></svg>
       </button>
     </form>
-    <p class="silvinha__rodape xs muted">
+    <p class="silvinha__rodape xs muted" data-rodape-silvinha>
       Respostas automáticas — para receita ou sintoma, procure um veterinário.
+    </p>
+    <p class="silvinha__rodape xs muted" data-rodape-atendente hidden>
+      Você está falando com a equipe da {{ site.nome_loja }}.{% if site.horario_atendimento %} Horário: {{ site.horario_atendimento }}.{% endif %}
     </p>
   </section>
 

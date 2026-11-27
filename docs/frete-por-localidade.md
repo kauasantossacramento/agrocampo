@@ -36,7 +36,11 @@ fecha normalmente no site e o cliente paga só os produtos. O pedido fica marcad
 `frete_a_combinar` e o frete aparece como "A combinar" no carrinho, no checkout, no pagamento, no
 pedido do cliente e no painel. O total traz a indicação "(sem o frete)".
 
-O valor e o dia da travessia são combinados pelo WhatsApp. O botão abre:
+O valor e o dia da travessia são combinados **pelo chat do site, depois da compra**: ao confirmar o
+pagamento, a conversa já nasce na fila de Atendimento do painel (veja `docs/atendimento-pelo-chat.md`).
+Antes de comprar, o cliente pode tirar dúvidas com um atendente pelo mesmo chat.
+
+Com o WhatsApp religado no painel, o botão volta a abrir:
 
     https://wa.me/5575999796559?text=Olá! Quero combinar o frete para <localidade>. Produto: <nome>, quantidade <qtd>.
 
@@ -59,7 +63,8 @@ A conta usa o **subtotal dos produtos**, a mesma linha "Subtotal" que aparece no
 
 ## WhatsApp da loja
 
-Os links usam o número de **Configurações → Contato → WhatsApp**. Enquanto ele estiver vazio,
+Desde 27/11/2026, o WhatsApp está **desligado** no site (Configurações → Entrega → WhatsApp para os
+clientes). Quando religado, os links usam o número de **Configurações → Contato → WhatsApp**. Enquanto ele estiver vazio,
 usam `5575999796559` (`WHATSAPP_PADRAO` em `apps/shipping/models.py`).
 
 ## Pendências da loja

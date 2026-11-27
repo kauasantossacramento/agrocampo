@@ -29,6 +29,6 @@
   </div>
   <div class="frete-calc__resultado small" data-frete-resultado hidden></div>
   {% if not cidades_frete %}
-    <p class="xs muted" style="margin:var(--s-2) 0 0">A loja confirma a entrega com você pelo WhatsApp.</p>
+    <p class="xs muted" style="margin:var(--s-2) 0 0">A loja confirma a entrega com você {% if site.whatsapp_contato_ativo %}pelo WhatsApp{% else %}pelo chat do site{% endif %}.</p>
   {% endif %}
 </div>

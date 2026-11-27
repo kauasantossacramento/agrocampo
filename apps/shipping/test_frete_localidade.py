@@ -32,6 +32,9 @@ class BaseLocalidade(TestCase):
         config.frete_gratis_acima_de = Decimal("199.00")
         config.pedido_minimo_entrega = Decimal("50.00")
         config.whatsapp = ""
+        # estes testes cobrem o WhatsApp ligado; o desligado (padrão desde
+        # 27/11/2026) está em apps/assistant/test_atendimento.py
+        config.whatsapp_contato_ativo = True
         config.save()
         # Valença como em produção: sede, frete grátis
         self.valenca = Cidade.objects.create(
@@ -244,7 +247,7 @@ class PosPedidoTests(BaseLocalidade):
         pedido = self._pedido_confirmado(self.cidade("Taperoá – Centro"))
         self.client.force_login(self.cliente)
         r = self.client.get(reverse("orders:detalhe", args=[pedido.numero]))
-        self.assertContains(r, "Falar com a loja no WhatsApp")
+        self.assertContains(r, "data-whatsapp-pedido")
         html = r.content.decode()
         link = html.split("data-whatsapp-pedido")[0].rsplit('href="', 1)[1].split('"')[0]
         url = urlparse(link.replace("&amp;", "&"))
@@ -261,7 +264,7 @@ class PosPedidoTests(BaseLocalidade):
         Pedido.objects.filter(pk=pedido.pk).update(status=Pedido.Status.PAGO)
         self.client.force_login(self.cliente)
         r = self.client.get(reverse("orders:detalhe", args=[pedido.numero]))
-        self.assertContains(r, "Falar com a loja no WhatsApp")
+        self.assertContains(r, "data-whatsapp-pedido")
 
     def test_mensagem_de_confirmacao_leva_o_mesmo_link(self):
         from apps.notifications.models import Notificacao

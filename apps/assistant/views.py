@@ -44,8 +44,8 @@ def conversar(request):
 
     if _limite_estourado(request):
         return JsonResponse(
-            {"texto": "Você já fez muitas perguntas por agora. Fale com a loja pelo WhatsApp "
-                      "que a equipe continua de lá.", "ok": False},
+            {"texto": "Você já fez muitas perguntas por agora. Se precisar, chame um atendente "
+                      "da loja aqui no chat.", "ok": False, "oferecer_atendente": True},
             status=429,
         )
 
@@ -143,3 +143,90 @@ def acao(request):
         })
 
     return JsonResponse({"erro": "Ação desconhecida."}, status=400)
+
+
+# ═══════════════════════════════════════════════ atendimento humano (cliente)
+def _json(request):
+    try:
+        return json.loads(request.body or b"{}")
+    except ValueError:
+        return None
+
+
+def atendimento_estado(request):
+    """GET: conversa aberta do cliente (ou nenhuma) + mensagens novas."""
+    from . import atendimento
+
+    at = atendimento.atual(request)
+    if not at:
+        return JsonResponse({"aberto": False})
+    try:
+        depois = int(request.GET.get("depois") or 0)
+    except ValueError:
+        depois = 0
+    return JsonResponse(atendimento.estado_cliente(at, depois))
+
+
+@require_POST
+def atendimento_abrir(request):
+    """Põe o cliente na fila. Vem da Silvinha ou da página do pedido."""
+    from apps.orders.models import Pedido
+
+    from . import atendimento
+    from .models import Atendimento
+
+    dados = _json(request)
+    if dados is None:
+        return JsonResponse({"erro": "JSON inválido."}, status=400)
+    nome = (dados.get("nome") or "").strip()
+    if not request.user.is_authenticated and not nome:
+        return JsonResponse({"ok": False, "precisa_nome": True})
+
+    pedido = None
+    if dados.get("pedido"):
+        if not request.user.is_authenticated:
+            return JsonResponse({"ok": False, "erro": "Entre na sua conta para falar sobre o pedido."}, status=403)
+        pedido = Pedido.objects.filter(numero=dados["pedido"], usuario=request.user).first()
+    produto = None
+    if dados.get("produto"):
+        produto = Produto.objects.vitrine().filter(slug=dados["produto"]).first()
+
+    historico = [
+        {"papel": m.get("papel"), "texto": str(m.get("texto", ""))[:MAX_PERGUNTA]}
+        for m in (dados.get("historico") or [])[-10:]
+        if m.get("papel") in ("usuario", "assistente")
+    ]
+    origem = Atendimento.Origem.PEDIDO if pedido and not historico else Atendimento.Origem.SILVINHA
+    at, _novo = atendimento.abrir(
+        request, assunto=dados.get("assunto") or "", origem=origem, historico=historico,
+        pedido=pedido, produto=produto, nome=nome, contato=dados.get("contato") or "",
+    )
+    # a primeira mensagem do cliente (vinda da página do pedido) entra na conversa
+    if dados.get("mensagem"):
+        atendimento.enviar_do_cliente(at, dados["mensagem"])
+    return JsonResponse({"ok": True, **atendimento.estado_cliente(at)})
+
+
+@require_POST
+def atendimento_enviar(request):
+    from . import atendimento
+
+    at = atendimento.atual(request)
+    if not at:
+        return JsonResponse({"ok": False, "erro": "Este atendimento já foi encerrado."}, status=404)
+    dados = _json(request) or {}
+    msg = atendimento.enviar_do_cliente(at, dados.get("texto"))
+    if not msg:
+        return JsonResponse({"ok": False, "erro": "Mensagem vazia."}, status=400)
+    return JsonResponse({"ok": True, "id": msg.id})
+
+
+@require_POST
+def atendimento_encerrar(request):
+    from . import atendimento
+
+    at = atendimento.atual(request)
+    if at:
+        atendimento.encerrar(at, por=" pelo cliente")
+    request.session.pop(atendimento.CHAVE_SESSAO, None)
+    return JsonResponse({"ok": True})

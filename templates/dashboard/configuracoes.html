@@ -468,7 +468,15 @@
     </div>
 
     <hr class="divider">
-    <h3 style="font-size:var(--fs-base);margin-bottom:var(--s-3)">Balão do WhatsApp</h3>
+    <h3 style="font-size:var(--fs-base);margin-bottom:var(--s-3)">WhatsApp para os clientes</h3>
+    <label class="switch-row">
+      {{ form_entrega.whatsapp_contato_ativo }} Mostrar o WhatsApp da loja no site
+    </label>
+    <p class="help" style="margin:4px 0 var(--s-3)">
+      Desligado, somem todos os botões e links de WhatsApp (balão, rodapé, frete a combinar, página do pedido)
+      e o cliente fala com a loja pelo chat do site: a {{ site.assistente_nome }} responde e, quando precisa,
+      passa para um atendente em <a href="{% url 'dashboard:atendimento' %}">Atendimento</a>.
+    </p>
     <label class="switch-row">
       {{ form_entrega.whatsapp_flutuante }} Mostrar o botão flutuante em todas as páginas
     </label>

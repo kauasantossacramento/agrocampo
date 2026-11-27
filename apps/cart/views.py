@@ -104,6 +104,8 @@ def detalhe(request):
             "avisos_entrega": avisos,
             "cidades_frete": Cidade.objects.atendidas(),
             "whatsapp_frete": _whatsapp_frete(carrinho, entrega),
+            # a Silvinha (e o atendente) também no carrinho: dúvida de frete antes de fechar
+            "mostrar_assistente": True,
         },
     )
 

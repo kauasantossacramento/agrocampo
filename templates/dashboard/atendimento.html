@@ -1,0 +1,47 @@
+{% extends 'dashboard/base_painel.html' %}
+{% load static %}
+
+{% block painel_title %}Atendimento{% endblock %}
+{% block painel_heading %}Atendimento{% endblock %}
+
+{% block painel_content %}
+<div class="atd" data-atendimento
+     data-fila="{% url 'dashboard:atendimento_fila' %}"
+     data-base="{% url 'dashboard:atendimento' %}"
+     data-aberto="{{ aberto_id }}">
+
+  <aside class="atd__fila card">
+    <div class="atd__fila-topo">
+      <div>
+        <strong>Conversas</strong>
+        <span class="xs muted" data-atd-online>
+          {% if atendente %}Você: {{ atendente.nome }} · {{ atendente.loja }}{% endif %}
+        </span>
+      </div>
+      {% if user.e_operador %}<a class="xs" href="{% url 'dashboard:gestao' 'atendentes' %}">Cadastrar atendentes das lojas →</a>{% endif %}
+      <div class="atd__filtros" role="tablist">
+        <button type="button" class="is-ativo" data-filtro="abertas">Abertas</button>
+        <button type="button" data-filtro="minhas">Minhas</button>
+        <button type="button" data-filtro="encerradas">Encerradas</button>
+      </div>
+    </div>
+    <div class="atd__lista" data-atd-lista>
+      <p class="small muted center" style="padding:var(--s-8)">Carregando…</p>
+    </div>
+  </aside>
+
+  <section class="atd__conversa card" data-atd-conversa>
+    <div class="atd__vazio">
+      <img src="{% static 'img/silvinha/acenando.webp' %}" alt="" width="120">
+      <p><strong>Escolha uma conversa</strong></p>
+      <p class="small muted">Os clientes que a Silvinha encaminhou aparecem na lista, os que estão esperando ficam no topo.
+        Qualquer atendente pode assumir.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ block.super }}
+<script src="{% static 'js/atendimento-painel.js' %}" defer></script>
+{% endblock %}

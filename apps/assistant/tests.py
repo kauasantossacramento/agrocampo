@@ -42,6 +42,7 @@ class SilvinhaTests(TestCase):
         config.assistente_ativo = True
         config.gemini_api_key = "chave-teste"
         config.whatsapp = "(75) 3641-0000"
+        config.whatsapp_contato_ativo = True
         config.save()
 
     # ------------------------------------------------------------ contexto

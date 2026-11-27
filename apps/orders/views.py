@@ -20,7 +20,8 @@ def lista(request):
         .prefetch_related("itens__produto__imagens")
     )
     pagina = Paginator(pedidos, 10).get_page(request.GET.get("pagina"))
-    return render(request, "orders/lista.html", {"pagina": pagina, "pedidos": pagina.object_list})
+    return render(request, "orders/lista.html", {"pagina": pagina, "pedidos": pagina.object_list,
+                                                 "mostrar_assistente": True})
 
 
 @login_required
@@ -48,6 +49,9 @@ def detalhe(request, numero):
             "motivos_estorno": [
                 (m.value, m.label) for m in Estorno.MOTIVOS_DO_CLIENTE
             ],
+            # chat com a Silvinha e com o atendente da loja, já ligado a este pedido
+            "mostrar_assistente": True,
+            "pedido_chat": pedido,
         },
     )
 

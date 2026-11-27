@@ -23,6 +23,12 @@ LINK_PRODUTO = re.compile(r"https?://[^\s)]*/produto/([\w-]+)/?")
 URL_QUALQUER = re.compile(r"https?://[^\s)\]]+")
 # o modelo às vezes escreve [Nome](codigo) ou [Nome](url) em markdown
 LINK_MD = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+# encaminhar para uma pessoa da loja: [[ATENDENTE resumo=cliente quer trocar a ração]]
+ACAO_ATENDENTE = re.compile(r"\[\[\s*ATENDENTE(?:\s+resumo=([^\]]*))?\s*\]\]", re.I)
+# pedido explícito de gente — usado quando a IA está fora do ar
+PEDE_HUMANO = re.compile(
+    r"\b(falar|conversar|chamar?|quero|preciso)\b.{0,25}\b(humano|atendente|pessoa|"
+    r"algu[eé]m|vendedor|funcion[aá]rio)\b", re.I)
 ACAO_COMPRAR = re.compile(r"\[\[\s*COMPRAR\s+codigo=([\w-]+)\s+qtd=(\d+)(?:\s+assinar=(\d+))?\s*\]\]", re.I)
 MAX_PRODUTOS = 8          # produtos por resposta no contexto
 LIMITE_POR_HORA = 40      # perguntas por sessão/hora — segura custo e abuso
@@ -173,8 +179,8 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
         "expressões infantis, trocadilhos ou frases de efeito; nada de emojis "
         "em excesso (no máximo um, e só se couber).",
         "REGRAS: só cite produtos, preços, cidades e prazos que estejam neste "
-        "contexto. Se não souber, diga que não tem essa informação e ofereça o "
-        "WhatsApp da loja. Nunca invente estoque, preço ou prazo. Não dê "
+        "contexto. Se não souber, diga que não tem essa informação e ofereça "
+        "chamar um atendente da loja aqui no chat. Nunca invente estoque, preço ou prazo. Não dê "
         "diagnóstico veterinário: para sintomas, oriente a procurar um veterinário. "
         "Quando indicar um produto, diga na frase o nome e o preço dele e escreva "
         "o link completo (começando com http), sem markdown de link — o site "
@@ -189,6 +195,19 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
         "Se o cliente quiser ASSINAR (receber de novo a cada 30, 60 ou 90 dias) um produto "
         "marcado como 'assinatura', acrescente assinar=<dias> na mesma linha. "
         "Diga em uma frase que o botão de compra vai aparecer na conversa.",
+        # pedido de 27/11/2026: atendimento humano dentro do site
+        "ATENDENTE DA LOJA: existe uma equipe de atendentes (pessoas das lojas "
+        "Agrocampo) que responde aqui mesmo no chat. Encaminhe para um atendente "
+        "quando: (a) o cliente pedir para falar com uma pessoa, humano, atendente "
+        "ou vendedor; (b) a dúvida for sobre compra, pedido já feito, troca, "
+        "pagamento, entrega ou frete a combinar e a resposta não estiver neste "
+        "contexto; (c) o cliente insistir ou parecer insatisfeito. Antes de "
+        "encaminhar, se ainda não souber qual é a situação, pergunte em UMA frase "
+        "curta (ex.: 'Claro! Me conta rapidinho qual é a situação, que eu já passo "
+        "para um atendente.'). Quando souber a situação, diga em uma frase que vai "
+        "chamar um atendente da loja e termine a resposta com uma linha exatamente "
+        "assim: [[ATENDENTE resumo=<a situação em até 15 palavras>]]. Não use essa "
+        "linha para dúvidas que você mesma responde com este contexto.",
     ]
 
     # o que a loja é e como ela vende: sem isto a assistente falava de uma
@@ -220,7 +239,7 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
     blocos.append("COMO A LOJA VENDE: " + "; ".join(vantagens) + ".")
 
     contato = []
-    if config.whatsapp:
+    if config.whatsapp and config.whatsapp_contato_ativo:
         contato.append(f"WhatsApp da loja: {config.whatsapp}")
     if config.telefone:
         contato.append(f"telefone: {config.telefone}")
@@ -240,8 +259,10 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
         for c in cidades:
             if c.frete_a_combinar:
                 # ilhas: sem valor fixo; nada de inventar preço
-                texto = (f"- {c.rotulo}: frete A COMBINAR pelo WhatsApp da loja; o pedido "
-                         "pode ser fechado no site e o frete é combinado à parte")
+                texto = (f"- {c.rotulo}: frete A COMBINAR. O pedido é fechado no site e, "
+                         "depois da compra, um atendente da loja combina o valor e o dia "
+                         "da entrega com o cliente aqui no chat do site; antes de comprar, "
+                         "ele também pode tirar dúvidas com um atendente")
             else:
                 texto = (f"- {c.rotulo}: frete {reais(c.frete)}" if c.frete
                          else f"- {c.rotulo}: frete grátis")
@@ -273,8 +294,8 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
             blocos.append(f"Pedido mínimo para entrega: {reais(config.pedido_minimo_entrega)}.")
     else:
         blocos.append(
-            "ENTREGA: a lista de cidades ainda não foi cadastrada. Diga que a loja "
-            "confirma a entrega pelo WhatsApp."
+            "ENTREGA: a lista de cidades ainda não foi cadastrada. Diga que um "
+            "atendente da loja confirma a entrega aqui pelo chat."
         )
     if config.aviso_entrega:
         blocos.append(f"AVISO DE ENTREGA: {config.aviso_entrega}")
@@ -299,7 +320,7 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
             "PRODUTOS LIGADOS À PERGUNTA, COM AS OBSERVAÇÕES DO CADASTRO — responda sobre "
             "cada produto de acordo com essas observações (indicação, idade, porte, modo de "
             "uso, cuidados). Se a resposta não estiver nas observações, diga que não tem essa "
-            "informação e ofereça o WhatsApp da loja; nunca invente:\n"
+            "informação e ofereça chamar um atendente; nunca invente:\n"
             + "\n\n".join(_detalhe_produto(p) for p in produtos)
         )
 
@@ -318,12 +339,12 @@ def responder(*, sessao: str, pergunta: str, historico: list[dict],
         produto=produto, pergunta=pergunta, modelo=config.gemini_modelo,
     )
 
-    # fallback honesto quando não há chave: ainda ajuda com o WhatsApp
+    # fallback honesto quando não há chave: oferece um atendente de verdade
     if not config.gemini_api_key:
         texto = _resposta_sem_ia(config)
         registro.resposta, registro.falhou, registro.erro = texto, True, "Sem chave do Gemini."
         registro.save()
-        return {"texto": texto, "ok": False}
+        return _sem_ia(texto, pergunta)
 
     instrucoes = montar_instrucoes(pergunta, produto, historico)
     mensagens = [m for m in historico[-MAX_HISTORICO:] if m.get("texto")]
@@ -346,6 +367,8 @@ def responder(*, sessao: str, pergunta: str, historico: list[dict],
         ok = False
 
     registro.save()
+    if not ok:
+        return _sem_ia(texto, pergunta)
     resposta = {"texto": texto, "ok": ok}
     if ok:
         resposta["texto"], resposta["produtos"] = produtos_citados(texto)
@@ -418,7 +441,16 @@ def extrair_acao(texto: str):
 
     A IA só *propõe*; quem confirma é o cliente, num botão. Produto que não
     existe, sem estoque ou despublicado vira ação nenhuma.
+
+    ``[[ATENDENTE resumo=...]]`` vira a ação de chamar uma pessoa da loja: o
+    chat abre o atendimento com o resumo e a conversa até aqui.
     """
+    atendente = ACAO_ATENDENTE.search(texto or "")
+    if atendente:
+        limpo = ACAO_ATENDENTE.sub("", texto).strip()
+        limpo = ACAO_COMPRAR.sub("", limpo).strip()
+        resumo = (atendente.group(1) or "").strip().strip("<>").strip()[:200]
+        return limpo, {"tipo": "atendente", "resumo": resumo or "Cliente pediu um atendente"}
     m = ACAO_COMPRAR.search(texto or "")
     if not m:
         return texto, None
@@ -455,6 +487,14 @@ def _resposta_sem_ia(config, indisponivel=False) -> str:
         if indisponivel
         else f"Oi! Eu sou a {nome}, mas ainda estou aprendendo."
     )
-    if config.whatsapp:
+    if config.whatsapp and config.whatsapp_contato_ativo:
         return f"{inicio} Fale direto com a loja pelo WhatsApp {config.whatsapp} que a equipe te atende rapidinho."
-    return f"{inicio} Use a busca do site ou fale com a loja pela página de contato."
+    return f"{inicio} Se quiser, eu chamo um atendente da loja para falar com você aqui mesmo."
+
+
+def _sem_ia(texto, pergunta) -> dict:
+    """Sem IA, quem pediu gente vai direto para a fila; os outros ganham o botão."""
+    if PEDE_HUMANO.search(pergunta or ""):
+        return {"texto": "Claro! Vou chamar um atendente da loja para falar com você aqui.",
+                "ok": False, "acao": {"tipo": "atendente", "resumo": pergunta[:200]}}
+    return {"texto": texto, "ok": False, "oferecer_atendente": True}

@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import atendimento_views as atv
 from . import views
 
 app_name = "dashboard"
@@ -40,6 +41,12 @@ urlpatterns = [
     path("conteudo/<slug:slug>/<int:pk>/excluir/", views.gestao_excluir, name="gestao_excluir"),
     path("auditoria/<slug:tipo>/", views.auditoria, name="auditoria"),
     path("notificacoes/lidas/", views.marcar_notificacoes_lidas, name="notificacoes_lidas"),
+    path("atendimento/", atv.atendimento, name="atendimento"),
+    path("atendimento/fila/", atv.atendimento_fila, name="atendimento_fila"),
+    path("atendimento/<int:pk>/", atv.atendimento_conversa, name="atendimento_conversa"),
+    path("atendimento/<int:pk>/assumir/", atv.atendimento_assumir, name="atendimento_assumir"),
+    path("atendimento/<int:pk>/enviar/", atv.atendimento_enviar, name="atendimento_enviar"),
+    path("atendimento/<int:pk>/encerrar/", atv.atendimento_encerrar, name="atendimento_encerrar"),
     path("whatsapp/status/", views.whatsapp_status, name="whatsapp_status"),
     path("whatsapp/desconectar/", views.whatsapp_desconectar, name="whatsapp_desconectar"),
     path("whatsapp/teste/", views.whatsapp_teste, name="whatsapp_teste"),

@@ -136,6 +136,12 @@
                 <svg width="16" height="16"><use href="#i-whatsapp"></use></svg>
                 Combinar frete pelo WhatsApp
               </a>
+            {% else %}
+              <p class="xs muted" style="margin:0 0 var(--s-2)">Depois da compra, um atendente da loja combina com você pelo chat do site.</p>
+              <button type="button" class="btn btn--ghost btn--sm btn--block" data-chamar-atendente="Antes de comprar, quero tirar uma dúvida sobre o frete para {{ entrega.cidade.rotulo }}.">
+                <svg width="16" height="16"><use href="#i-chat"></use></svg>
+                Tirar dúvida com um atendente
+              </button>
             {% endif %}
           {% elif entrega.estimado %}
             <p class="xs muted" style="margin:2px 0 0">
@@ -201,7 +207,7 @@
 
           <div class="alert alert--info" style="margin-top:var(--s-5)">
             <svg width="16" height="16"><use href="#i-info"></use></svg>
-            <span>Após o pagamento o pedido já entra em separação. Se faltar algum item, a loja fala com você pelo WhatsApp.</span>
+            <span>Após o pagamento o pedido já entra em separação. Se faltar algum item, a loja fala com você{% if site.whatsapp_contato_ativo %} pelo WhatsApp{% else %} pelo chat do site e por e-mail{% endif %}.</span>
           </div>
         </div>
       </aside>

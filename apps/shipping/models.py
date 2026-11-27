@@ -299,7 +299,8 @@ def calcular_frete(endereco, subtotal: Decimal) -> dict:
     if cidade.frete_a_combinar:
         # sem preço fixo: o pedido fecha sem frete e a loja combina o valor
         # e o dia da travessia pelo WhatsApp
-        avisos = ["O valor e o dia da entrega são combinados com a loja pelo WhatsApp."]
+        avisos = ["O valor e o dia da entrega são combinados com a loja "
+                  + ("pelo WhatsApp." if whatsapp_visivel() else "pelo chat do site, depois da compra.")]
         if cidade.observacao:
             avisos.append(cidade.observacao)
         return {
@@ -367,9 +368,19 @@ def numero_whatsapp_loja() -> str:
     return numero if numero.startswith("55") else "55" + numero
 
 
+def whatsapp_visivel() -> bool:
+    """O lojista pode desligar o WhatsApp do site inteiro (Configurações → Entrega)."""
+    from apps.core.models import SiteConfig
+
+    return SiteConfig.load().whatsapp_contato_ativo
+
+
 def link_whatsapp(texto: str) -> str:
+    """Link wa.me com a mensagem pronta; vazio quando o WhatsApp está desligado."""
     from urllib.parse import quote
 
+    if not whatsapp_visivel():
+        return ""
     return f"https://wa.me/{numero_whatsapp_loja()}?text={quote(texto)}"
 
 

@@ -184,7 +184,7 @@ class EntregaNoCarrinhoTests(BaseEntrega):
         self._com_endereco(None)
         html = self.client.get("/carrinho/checkout/").content.decode()
 
-        self.assertIn("Confirmamos a entrega por WhatsApp", html)
+        self.assertIn("Confirmamos a entrega pelo chat do site", html)
 
 
 class SemFretePrometidoSemQuererTests(TestCase):

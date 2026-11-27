@@ -139,6 +139,8 @@ def separar_pedido(pedido: Pedido, autor=None) -> Pedido:
         )
         pedido.save(update_fields=["contato_pendente", "itens_em_falta"])
 
+        from apps.shipping.models import whatsapp_visivel
+
         notificar(
             destinatario=pedido.usuario,
             tipo=Notificacao.Tipo.PEDIDO_APROVADO,
@@ -146,7 +148,8 @@ def separar_pedido(pedido: Pedido, autor=None) -> Pedido:
             titulo="Estamos separando seu pedido",
             mensagem=(
                 "Um item pode estar em falta. Nossa equipe vai falar com você "
-                "pelo WhatsApp para combinar a troca ou a devolução do valor."
+                + ("pelo WhatsApp" if whatsapp_visivel() else "pelo chat do site, na página do pedido,")
+                + " para combinar a troca ou a devolução do valor."
             ),
             link=pedido.get_absolute_url(),
             pedido=pedido,
@@ -161,6 +164,15 @@ def separar_pedido(pedido: Pedido, autor=None) -> Pedido:
             link=f"/painel/pedidos/{pedido.numero}/",
             pedido=pedido,
         )
+        # sem WhatsApp, a conversa com o cliente já fica aberta na fila do chat
+        if not whatsapp_visivel():
+            from apps.assistant.atendimento import abrir_pela_loja
+
+            abrir_pela_loja(
+                pedido, f"Item em falta no pedido {pedido.numero}: {pedido.itens_em_falta}"[:240],
+                "Um item do seu pedido pode estar em falta. Um atendente vai falar com você "
+                "aqui para combinar a troca ou a devolução do valor.",
+            )
     else:
         notificar(
             destinatario=pedido.usuario,

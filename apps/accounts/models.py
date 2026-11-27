@@ -38,6 +38,7 @@ class User(AbstractUser):
         CLIENTE = "cliente", "Cliente"
         LOJISTA = "lojista", "Lojista"
         ADMIN = "admin", "Administrador"
+        ATENDENTE = "atendente", "Atendente (só o chat)"
 
     email = models.EmailField("e-mail", unique=True)
     cpf = models.CharField("CPF", max_length=14, blank=True)
@@ -86,6 +87,14 @@ class User(AbstractUser):
     @property
     def e_operador(self):
         return self.is_staff or self.papel in {self.Papel.LOJISTA, self.Papel.ADMIN}
+
+    @property
+    def pode_atender(self):
+        """Operador da loja ou atendente ativo: acessa a fila do chat no painel."""
+        if self.e_operador:
+            return True
+        at = getattr(self, "atendente", None)
+        return bool(at and at.ativo)
 
     @property
     def endereco_padrao(self):

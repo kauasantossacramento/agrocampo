@@ -334,7 +334,7 @@ class EntregaForm(_EstilizadoMixin, forms.ModelForm):
     class Meta:
         model = SiteConfig
         fields = ("entrega_a_partir_de", "entrega_hora_limite", "aviso_entrega",
-                  "whatsapp_flutuante", "whatsapp_mensagem")
+                  "whatsapp_contato_ativo", "whatsapp_flutuante", "whatsapp_mensagem")
         widgets = {
             "entrega_a_partir_de": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
             "entrega_hora_limite": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),

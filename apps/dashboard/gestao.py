@@ -16,6 +16,7 @@ from apps.catalog.models import (Categoria, DestaqueBusca, Especie, SinonimoBusc
                                  LinhaProduto, Marca)
 from apps.core.models import (Banner, Diferencial, Pagina, PromocaoDestaque,
                               SiteConfig, VideoInstagram)
+from apps.assistant.models import Atendente
 from apps.orders.models import Cupom
 from apps.shipping.models import DIAS_SEMANA, Cidade, Localidade, RegraEntrega
 
@@ -264,6 +265,82 @@ class CidadeForm(_EstilizadoMixin, forms.ModelForm):
         if commit:
             cidade.save()
         return cidade
+
+
+class AtendenteForm(_EstilizadoMixin, forms.ModelForm):
+    """Atendente do chat: cria (ou liga) o acesso dele junto.
+
+    Quem é cadastrado aqui entra no painel e só vê a tela de Atendimento —
+    serve para pôr gente de outras lojas Agrocampo respondendo sem dar acesso
+    a pedidos, produtos e configurações.
+    """
+
+    email = forms.EmailField(label="E-mail de acesso")
+    senha = forms.CharField(
+        label="Senha", required=False, widget=forms.PasswordInput(render_value=False),
+        help_text="Mínimo de 8 caracteres. Na edição, deixe vazio para manter a atual.",
+    )
+
+    class Meta:
+        model = Atendente
+        fields = ("nome", "loja", "ativo")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["email"].initial = self.instance.usuario.email
+        # e-mail e senha logo depois do nome, antes da loja
+        ordem = ["nome", "email", "senha", "loja", "ativo"]
+        self.order_fields(ordem)
+
+    def clean_email(self):
+        from apps.accounts.models import User
+
+        email = self.cleaned_data["email"].strip().lower()
+        outro = User.objects.filter(email__iexact=email)
+        if self.instance.pk:
+            outro = outro.exclude(pk=self.instance.usuario_id)
+        dono = outro.first()
+        if dono and hasattr(dono, "atendente"):
+            raise forms.ValidationError("Este e-mail já é de outro atendente.")
+        return email
+
+    def clean(self):
+        dados = super().clean()
+        senha = dados.get("senha") or ""
+        from apps.accounts.models import User
+
+        existe = User.objects.filter(email__iexact=dados.get("email", "")).exists()
+        if not self.instance.pk and not existe and len(senha) < 8:
+            self.add_error("senha", "Crie uma senha com pelo menos 8 caracteres.")
+        elif senha and len(senha) < 8:
+            self.add_error("senha", "A senha precisa ter pelo menos 8 caracteres.")
+        return dados
+
+    def save(self, commit=True):
+        from apps.accounts.models import User
+
+        at = super().save(commit=False)
+        email, senha = self.cleaned_data["email"], self.cleaned_data.get("senha")
+        if at.pk:
+            usuario = at.usuario
+            if usuario.email != email:
+                usuario.email = email
+                usuario.username = email
+        else:
+            usuario = User.objects.filter(email__iexact=email).first()
+            if not usuario:
+                usuario = User(email=email, username=email, first_name=at.nome.split(" ")[0])
+                usuario.set_unusable_password()
+        # cliente comum vira atendente; lojista/admin continua como está
+        if usuario.papel == User.Papel.CLIENTE:
+            usuario.papel = User.Papel.ATENDENTE
+        if senha:
+            usuario.set_password(senha)
+        usuario.save()
+        at.usuario = usuario
+        at.save()
+        return at
 
 
 class LocalidadeForm(_EstilizadoMixin, forms.ModelForm):
@@ -709,6 +786,24 @@ SECOES: dict[str, Secao] = {
             ("Cidade", lambda o: o.cidade.nome if o.cidade else "todas"),
             ("Destaque", lambda o: o.destaque),
             ("No ar", lambda o: o.ativo),
+        ],
+    ),
+    "atendentes": Secao(
+        slug="atendentes", grupo="Atendimento", titulo="Atendentes do chat", singular="atendente",
+        model=Atendente, form=AtendenteForm, icone="i-chat",
+        descricao=(
+            "Pessoas das lojas Agrocampo que respondem aos clientes pelo chat do site. "
+            "Cada uma entra no painel com o próprio e-mail e só vê a tela de Atendimento."
+        ),
+        ordenacao=("loja", "nome"),
+        busca=("nome", "loja"),
+        relacionados=("usuario",),
+        colunas=[
+            ("Nome", lambda o: o.nome),
+            ("Loja", lambda o: o.loja),
+            ("E-mail", lambda o: o.usuario.email),
+            ("No chat agora", lambda o: o.online),
+            ("Pode atender", lambda o: o.ativo),
         ],
     ),
     "cupons": Secao(

@@ -3,6 +3,7 @@
 
 {# o balão do WhatsApp fala com o cliente; no painel ele só cobre o trabalho #}
 {% block whatsapp_balao %}{% endblock %}
+{% block assistente %}{% endblock %}
 {% block barra_app %}{% endblock %}
 
 {% block header %}{% endblock %}
@@ -22,6 +23,7 @@
       {% endif %}
     </a>
 
+    {% if user.e_operador %}
     <a href="{% url 'dashboard:painel' %}" class="panel__link {% if secao == 'painel' %}is-active{% endif %}">
       <svg width="16" height="16"><use href="#i-pacote"></use></svg>Pedidos
     </a>
@@ -54,6 +56,11 @@
     </a>
     <a href="{% url 'dashboard:configuracoes' %}" class="panel__link {% if secao == 'config' %}is-active{% endif %}">
       <svg width="16" height="16"><use href="#i-config"></use></svg>Configurações
+    </a>
+    {% endif %}
+    <a href="{% url 'dashboard:atendimento' %}" class="panel__link {% if secao == 'atendimento' %}is-active{% endif %}">
+      <svg width="16" height="16"><use href="#i-chat"></use></svg>Atendimento
+      <span class="badge badge--red" style="margin-left:auto" data-atendimento-selo {% if not atendimentos_aguardando %}hidden{% endif %}>{{ atendimentos_aguardando|default:0 }}</span>
     </a>
 
     <span class="spacer" style="flex:1"></span>

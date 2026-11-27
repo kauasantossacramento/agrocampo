@@ -1263,11 +1263,15 @@
       const d = await r.json();
       let html;
       if (d.a_combinar) {
-        // ilhas: sem valor fixo, combina pelo WhatsApp
+        // ilhas: sem valor fixo. Com o WhatsApp desligado no painel, o frete
+        // é combinado com um atendente no chat do site, depois da compra
         html = '<strong>Frete a combinar</strong>'
           + (d.whatsapp ? '<a class="btn btn--whats btn--sm frete-calc__whats" href="' + esc(d.whatsapp)
             + '" target="_blank" rel="noopener"><svg width="16" height="16"><use href="#i-whatsapp"></use></svg>'
-            + 'Combinar frete pelo WhatsApp</a>' : '');
+            + 'Combinar frete pelo WhatsApp</a>'
+            : '<button type="button" class="btn btn--ghost btn--sm frete-calc__whats" data-chamar-atendente="'
+              + esc('Antes de comprar, quero tirar uma dúvida sobre o frete para ' + (d.localidade || 'a minha localidade') + '.')
+              + '"><svg width="15" height="15"><use href="#i-chat"></use></svg>Tirar dúvida com um atendente</button>');
       } else {
         html = (d.gratis ? '<strong style="color:var(--green)">Frete grátis</strong>' : '<strong>R$ ' + esc(d.valor) + '</strong>')
           + (d.prazo_extenso ? ' · entrega prevista ' + esc(d.prazo_extenso) : '');

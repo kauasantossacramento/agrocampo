@@ -1,0 +1,31 @@
+{% comment %}
+  Depois da compra o contato com a loja é pelo chat do site (pedido de
+  27/11/2026). Com o WhatsApp religado no painel, o botão do WhatsApp volta
+  junto, como segunda opção.
+{% endcomment %}
+<div class="atd-pedido" data-reveal>
+  <div class="atd-pedido__ilustra" aria-hidden="true"><span></span><span></span><span><b></b><b></b><b></b></span></div>
+  <div>
+    {% if pedido.frete_a_combinar %}
+      <p class="small"><strong>Frete para {{ pedido.localidade_entrega }}: a combinar.</strong>
+        Um atendente da loja combina com você o valor e o dia da entrega aqui no chat do site.</p>
+      <button type="button" class="btn btn--sm" data-chamar-atendente="Quero combinar o frete para {{ pedido.localidade_entrega }}.">
+        <svg width="15" height="15" aria-hidden="true"><use href="#i-chat"></use></svg>
+        Combinar frete com o atendente
+      </button>
+    {% else %}
+      <p class="small"><strong>Ficou alguma dúvida?</strong>
+        Fale com um atendente da loja aqui no chat do site, sem sair da página.</p>
+      <button type="button" class="btn btn--sm" data-chamar-atendente="">
+        <svg width="15" height="15" aria-hidden="true"><use href="#i-chat"></use></svg>
+        Falar com um atendente
+      </button>
+    {% endif %}
+    {% if pedido.link_whatsapp_loja %}
+      <a href="{{ pedido.link_whatsapp_loja }}" target="_blank" rel="noopener" class="btn btn--whats btn--sm" style="margin-top:var(--s-2)" data-whatsapp-pedido>
+        <svg width="16" height="16"><use href="#i-whatsapp"></use></svg>
+        WhatsApp
+      </a>
+    {% endif %}
+  </div>
+</div>

@@ -112,15 +112,7 @@
         <svg width="16" height="16"><use href="#i-sino"></use></svg>
         <span>Você será avisado assim que o pedido sair para entrega.</span>
       </div>
-      {% if pedido.frete_a_combinar %}
-        <p class="small" style="max-width:440px;margin:var(--s-4) auto 0">
-          O frete para <strong>{{ pedido.localidade_entrega }}</strong> ainda vai ser combinado: fale com a loja para acertar o valor e o dia.
-        </p>
-      {% endif %}
-      <a href="{{ pedido.link_whatsapp_loja }}" target="_blank" rel="noopener" class="btn btn--whats" style="margin-top:var(--s-5)" data-whatsapp-pedido>
-        <svg width="18" height="18"><use href="#i-whatsapp"></use></svg>
-        Falar com a loja no WhatsApp
-      </a>
+      {% include 'orders/_falar_atendente.html' %}
     </div>
   {% endif %}
 
