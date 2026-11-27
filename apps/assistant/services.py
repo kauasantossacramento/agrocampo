@@ -233,24 +233,44 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
 
     cidades = list(Cidade.objects.atendidas().prefetch_related("localidades"))
     if cidades:
+        def reais(v):
+            return f"R$ {v:.2f}".replace(".", ",")
+
         linhas = []
         for c in cidades:
-            texto = f"- {c.nome}/{c.uf}: frete R$ {c.frete:.2f}".replace(".", ",")
-            texto += f", entrega {c.dias_legivel}"
-            if c.horario_a_partir_de or config.entrega_a_partir_de:
-                h = c.horario_a_partir_de or config.entrega_a_partir_de
-                texto += f", a partir das {h:%H:%M}"
+            if c.frete_a_combinar:
+                # ilhas: sem valor fixo; nada de inventar preço
+                texto = (f"- {c.rotulo}: frete A COMBINAR pelo WhatsApp da loja; o pedido "
+                         "pode ser fechado no site e o frete é combinado à parte")
+            else:
+                texto = (f"- {c.rotulo}: frete {reais(c.frete)}" if c.frete
+                         else f"- {c.rotulo}: frete grátis")
+                # frete grátis por cidade: vazio = regra global; 0 = desligado
+                limite = (config.frete_gratis_acima_de if c.frete_gratis_acima_de is None
+                          else c.frete_gratis_acima_de)
+                if c.frete and limite:
+                    texto += f", grátis em compras acima de {reais(limite)}"
+                elif c.frete:
+                    texto += " (sem frete grátis nesta cidade)"
+                texto += f", entrega {c.dias_legivel}"
+                if c.horario_a_partir_de or config.entrega_a_partir_de:
+                    h = c.horario_a_partir_de or config.entrega_a_partir_de
+                    texto += f", a partir das {h:%H:%M}"
+            if c.somente_centro:
+                texto += (". Entregamos apenas no centro da cidade; moradores da zona rural "
+                          "retiram o pedido no centro")
             ilhas = [l.nome for l in c.localidades.all() if l.ativo]
             if ilhas:
                 texto += f". Localidades com acréscimo: {', '.join(ilhas[:8])}"
             if c.observacao:
                 texto += f". {c.observacao}"
             linhas.append(texto)
-        blocos.append("ENTREGA (cidades atendidas):\n" + "\n".join(linhas))
-        if config.frete_gratis_acima_de:
-            blocos.append(
-                f"Frete grátis em compras acima de R$ {config.frete_gratis_acima_de:.2f}".replace(".", ",")
-            )
+        blocos.append(
+            "ENTREGA (cidades atendidas; use exatamente estas regras, cidade por cidade):\n"
+            + "\n".join(linhas)
+        )
+        if config.pedido_minimo_entrega:
+            blocos.append(f"Pedido mínimo para entrega: {reais(config.pedido_minimo_entrega)}.")
     else:
         blocos.append(
             "ENTREGA: a lista de cidades ainda não foi cadastrada. Diga que a loja "

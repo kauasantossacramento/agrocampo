@@ -51,7 +51,7 @@ class SilvinhaTests(TestCase):
         self.assertIn("R$ 289,90", instrucoes)
         self.assertIn("https://loja.teste/produto/", instrucoes)
         self.assertIn("Valença/BA", instrucoes)
-        self.assertIn("Cairu/BA", instrucoes)
+        self.assertIn("Cairu", instrucoes)
         self.assertIn("somente às sextas", instrucoes)
         self.assertIn("(75) 3641-0000", instrucoes)
         self.assertIn("Nunca invente", instrucoes)

@@ -288,3 +288,17 @@ class PosPedidoTests(BaseLocalidade):
         config.save()
         pedido = self._pedido_confirmado(self.valenca)
         self.assertTrue(pedido.link_whatsapp_loja.startswith("https://wa.me/5575988887777?text="))
+
+
+class SilvinhaSabeAsRegrasTests(BaseLocalidade):
+    def test_instrucoes_trazem_o_frete_de_cada_localidade(self):
+        from apps.assistant.services import montar_instrucoes
+
+        texto = montar_instrucoes("Vocês entregam em Cajaíba?", None, [])
+        linha = next(l for l in texto.splitlines() if l.startswith("- Cajaíba – Centro"))
+        self.assertIn("R$ 10,00", linha)
+        self.assertIn("sem frete grátis", linha)
+        self.assertIn("apenas no centro", linha)
+        ilha = next(l for l in texto.splitlines() if l.startswith("- Boipeba"))
+        self.assertIn("A COMBINAR", ilha)
+        self.assertIn("Pedido mínimo para entrega: R$ 50,00.", texto)
