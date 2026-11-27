@@ -94,7 +94,7 @@
     </div>
 
   {# ================================================= PEDIDO APROVADO #}
-  {% elif pedido.status == 'aprovado' or pedido.status == 'em_separacao' %}
+  {% elif pedido.status == 'pago' or pedido.status == 'aprovado' or pedido.status == 'em_separacao' %}
     <div class="card card--pad center" data-reveal="scale">
       {% load static %}
       <img src="{% static 'img/silvinha/comemorando.webp' %}" alt="" class="silvinha-comemora" loading="lazy">

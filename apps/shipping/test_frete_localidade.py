@@ -255,6 +255,14 @@ class PosPedidoTests(BaseLocalidade):
         self.assertIn("Total: R$ 75,00", texto)  # 60 + 15
         self.assertIn("Entrega: Taperoá – Centro", texto)
 
+    def test_botao_aparece_logo_depois_do_pagamento(self):
+        """Entre o pagamento e a separação o pedido fica como "pago": o botão já vale."""
+        pedido = criar_pedido_do_carrinho(self.carrinho(), self.cliente, self.endereco(self.valenca))
+        Pedido.objects.filter(pk=pedido.pk).update(status=Pedido.Status.PAGO)
+        self.client.force_login(self.cliente)
+        r = self.client.get(reverse("orders:detalhe", args=[pedido.numero]))
+        self.assertContains(r, "Falar com a loja no WhatsApp")
+
     def test_mensagem_de_confirmacao_leva_o_mesmo_link(self):
         from apps.notifications.models import Notificacao
         from apps.payments.services import _confirmar_pedido
