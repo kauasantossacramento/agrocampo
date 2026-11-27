@@ -393,6 +393,13 @@ class SiteConfig(TimeStampedModel):
         default=199,
         help_text="Deixe 0 para nunca dar frete grátis.",
     )
+    pedido_minimo_entrega = models.DecimalField(
+        "pedido mínimo para entrega",
+        max_digits=10,
+        decimal_places=2,
+        default=50,
+        help_text="Subtotal mínimo para fechar um pedido com entrega. 0 desliga.",
+    )
     assinatura_visivel = models.BooleanField(
         "mostrar a assinatura na loja", default=True,
         help_text="Desligado, some do menu, dos cards, do produto e da home. "

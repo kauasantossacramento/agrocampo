@@ -11,8 +11,14 @@ from django.views.decorators.http import require_POST
 from apps.core.models import SiteConfig
 from apps.catalog.models import Produto
 from apps.orders.models import Cupom
-from apps.orders.services import EstoqueInsuficiente, criar_pedido_do_carrinho
+from apps.orders.services import (
+    EstoqueInsuficiente,
+    PedidoAbaixoDoMinimo,
+    criar_pedido_do_carrinho,
+)
 from apps.payments.models import ProvedorPagamento
+
+from apps.shipping.models import Cidade
 
 from .models import ItemCarrinho
 from .services import obter_carrinho
@@ -96,8 +102,31 @@ def detalhe(request):
             "parcelas": provedor.parcelas_disponiveis(carrinho.total) if carrinho else [],
             "entrega": entrega,
             "avisos_entrega": avisos,
+            "cidades_frete": Cidade.objects.atendidas(),
+            "whatsapp_frete": _whatsapp_frete(carrinho, entrega),
         },
     )
+
+
+def _whatsapp_frete(carrinho, entrega):
+    """Link "Combinar frete pelo WhatsApp" com os itens do carrinho."""
+    from apps.shipping.models import link_whatsapp, texto_combinar_frete
+
+    if not entrega.get("a_combinar") or not entrega.get("cidade"):
+        return ""
+    return link_whatsapp(
+        texto_combinar_frete(entrega["cidade"].rotulo, carrinho.itens_para_mensagem())
+    )
+
+
+@require_POST
+def escolher_frete(request):
+    """Seletor de localidade do carrinho: guarda a escolha no carrinho."""
+    carrinho = obter_carrinho(request)
+    cidade = Cidade.objects.atendidas().filter(pk=request.POST.get("cidade") or 0).first()
+    carrinho.cidade_frete = cidade
+    carrinho.save(update_fields=["cidade_frete", "atualizado_em"])
+    return redirect("cart:detalhe")
 
 
 @require_POST
@@ -241,7 +270,7 @@ def checkout(request):
             pedido = criar_pedido_do_carrinho(
                 carrinho, request.user, endereco, request.POST.get("observacoes", "")
             )
-        except EstoqueInsuficiente as exc:
+        except (EstoqueInsuficiente, PedidoAbaixoDoMinimo) as exc:
             messages.error(request, str(exc))
             return redirect("cart:detalhe")
 
@@ -251,9 +280,27 @@ def checkout(request):
 
     from apps.shipping.models import RegraEntrega
 
-    enderecos = request.user.enderecos.select_related("cidade_atendida", "localidade")
-    padrao = enderecos.filter(padrao=True).first() or enderecos.first()
-    entrega = carrinho.entrega(padrao)
+    enderecos = list(request.user.enderecos.select_related("cidade_atendida", "localidade"))
+
+    # o endereço que vem marcado é o da localidade escolhida no carrinho; sem
+    # escolha (ou sem endereço lá), o padrão do cliente
+    escolhida = carrinho.cidade_frete if carrinho.cidade_frete_id else None
+    na_escolhida = [e for e in enderecos if escolhida and e.cidade_atendida_id == escolhida.pk]
+    padrao = (
+        (na_escolhida[0] if na_escolhida else None)
+        or next((e for e in enderecos if e.padrao), None)
+        or (enderecos[0] if enderecos else None)
+    )
+
+    # frete de cada endereço: trocar o endereço troca o resumo na hora (JS),
+    # e o pedido é fechado com o frete do endereço marcado
+    base = carrinho.subtotal - carrinho.desconto_assinatura - carrinho.desconto_cupom
+    for e in enderecos:
+        e.entrega = carrinho.entrega(e)
+        e.total_com_frete = base + e.entrega["valor"]
+        e.whatsapp_frete = _whatsapp_frete(carrinho, e.entrega)
+        e.marcado = e is padrao
+    entrega = padrao.entrega if padrao else carrinho.entrega()
 
     avisos = RegraEntrega.objects.filter(
         ativo=True, momento=RegraEntrega.Momento.CHECKOUT
@@ -267,7 +314,10 @@ def checkout(request):
             "enderecos": enderecos,
             "endereco_padrao": padrao,
             "entrega": entrega,
+            "total": padrao.total_com_frete if padrao else carrinho.total,
+            "escolhida_sem_endereco": escolhida if escolhida and not na_escolhida else None,
             "avisos_entrega": avisos,
             "provedor": provedor,
+            "whatsapp_frete": _whatsapp_frete(carrinho, entrega),
         },
     )

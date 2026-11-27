@@ -226,7 +226,11 @@ def _confirmar_pedido(pedido, pagamento):
         tipo=Notificacao.Tipo.PAGAMENTO_CONFIRMADO,
         nivel=Notificacao.Nivel.SUCESSO,
         titulo="Pagamento confirmado",
-        mensagem=f"Pedido {pedido.numero} · {pagamento.get_metodo_display()}",
+        mensagem=(
+            f"Pedido {pedido.numero} · {pagamento.get_metodo_display()}"
+            + (" · frete a combinar" if pedido.frete_a_combinar else "")
+            + f"\n\nFalar com a loja no WhatsApp: {pedido.link_whatsapp_loja}"
+        ),
         link=pedido.get_absolute_url(),
         pedido=pedido,
         email=True,

@@ -112,6 +112,15 @@
         <svg width="16" height="16"><use href="#i-sino"></use></svg>
         <span>Você será avisado assim que o pedido sair para entrega.</span>
       </div>
+      {% if pedido.frete_a_combinar %}
+        <p class="small" style="max-width:440px;margin:var(--s-4) auto 0">
+          O frete para <strong>{{ pedido.localidade_entrega }}</strong> ainda vai ser combinado: fale com a loja para acertar o valor e o dia.
+        </p>
+      {% endif %}
+      <a href="{{ pedido.link_whatsapp_loja }}" target="_blank" rel="noopener" class="btn btn--whats" style="margin-top:var(--s-5)" data-whatsapp-pedido>
+        <svg width="18" height="18"><use href="#i-whatsapp"></use></svg>
+        Falar com a loja no WhatsApp
+      </a>
     </div>
   {% endif %}
 
@@ -180,8 +189,8 @@
     {% if pedido.desconto_assinatura %}<div class="summary__row summary__row--green"><span>Desconto assinatura</span><span>−R$ {{ pedido.desconto_assinatura|floatformat:2 }}</span></div>{% endif %}
     {% if pedido.desconto %}<div class="summary__row summary__row--green"><span>Cupom {{ pedido.cupom }}</span><span>−R$ {{ pedido.desconto|floatformat:2 }}</span></div>{% endif %}
     {% if pedido.desconto_pix %}<div class="summary__row summary__row--green"><span>Desconto Pix</span><span>−R$ {{ pedido.desconto_pix|floatformat:2 }}</span></div>{% endif %}
-    <div class="summary__row"><span>Frete</span><span>{% if pedido.frete %}R$ {{ pedido.frete|floatformat:2 }}{% else %}Grátis{% endif %}</span></div>
-    <div class="summary__total"><span>Total</span><span>R$ {{ pedido.total|floatformat:2 }}</span></div>
+    <div class="summary__row"><span>Frete{% if pedido.localidade_entrega %} · {{ pedido.localidade_entrega }}{% endif %}</span><span>{% if pedido.frete_a_combinar %}A combinar{% elif pedido.frete %}R$ {{ pedido.frete|floatformat:2 }}{% else %}Grátis{% endif %}</span></div>
+    <div class="summary__total"><span>Total{% if pedido.frete_a_combinar %} <small class="muted">(sem o frete)</small>{% endif %}</span><span>R$ {{ pedido.total|floatformat:2 }}</span></div>
   </div>
 
   {# ================================================ ENTREGA E PAGAMENTO #}

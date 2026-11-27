@@ -17,6 +17,11 @@ class Carrinho(TimeStampedModel):
         related_name="carrinhos",
     )
     finalizado = models.BooleanField(default=False)
+    cidade_frete = models.ForeignKey(
+        "shipping.Cidade", null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+", verbose_name="cidade escolhida para o frete",
+        help_text="A localidade que o cliente escolheu na calculadora ou no carrinho.",
+    )
 
     class Meta:
         ordering = ["-atualizado_em"]
@@ -71,7 +76,16 @@ class Carrinho(TimeStampedModel):
 
         if self.vazio:
             return {"valor": Decimal("0"), "cidade": None, "localidade": None,
-                    "atendida": True, "prazo": None, "avisos": []}
+                    "atendida": True, "a_combinar": False, "somente_centro": False,
+                    "prazo": None, "avisos": []}
+
+        if endereco is None and self.cidade_frete_id and self.cidade_frete.ativo:
+            # a localidade escolhida na calculadora vale até o endereço do
+            # checkout: o mesmo frete no produto, no carrinho e no resumo
+            from types import SimpleNamespace
+
+            escolha = SimpleNamespace(cidade_atendida=self.cidade_frete, localidade=None)
+            return calcular_frete(escolha, self.base_para_frete)
 
         if endereco is None and self.usuario_id:
             endereco = self.usuario.endereco_padrao
@@ -83,6 +97,7 @@ class Carrinho(TimeStampedModel):
                 return {
                     "valor": sede.calcular_frete(self.base_para_frete),
                     "cidade": sede, "localidade": None, "atendida": True,
+                    "a_combinar": False, "somente_centro": sede.somente_centro,
                     "prazo": sede.proxima_entrega(), "estimado": True,
                     "avisos": ["Frete estimado para "
                                f"{sede.nome}. Confirme o endereço no checkout."],
@@ -121,6 +136,26 @@ class Carrinho(TimeStampedModel):
         base = self.subtotal - self.desconto_assinatura - self.desconto_cupom
         return max(Decimal("0"), alvo - base)
 
+    # ------------------------------------------------- pedido mínimo
+    @property
+    def pedido_minimo(self) -> Decimal:
+        from apps.core.models import SiteConfig
+
+        return SiteConfig.load().pedido_minimo_entrega or Decimal("0")
+
+    @property
+    def abaixo_do_minimo(self) -> bool:
+        """Toda compra do site é entregue, então o mínimo vale para todas."""
+        minimo = self.pedido_minimo
+        return bool(minimo) and not self.vazio and self.subtotal < minimo
+
+    @property
+    def falta_para_minimo(self) -> Decimal:
+        return max(Decimal("0"), self.pedido_minimo - self.subtotal)
+
+    def itens_para_mensagem(self):
+        return [(linha.nome_exibicao, linha.quantidade) for linha in self.linhas]
+
     @property
     def total(self) -> Decimal:
         return (
@@ -155,6 +190,9 @@ class Carrinho(TimeStampedModel):
             self.adicionar(
                 item.produto, item.quantidade, item.recorrente, item.frequencia_dias
             )
+        if outro.cidade_frete_id and not self.cidade_frete_id:
+            self.cidade_frete_id = outro.cidade_frete_id
+            self.save(update_fields=["cidade_frete", "atualizado_em"])
         outro.delete()
         return self
 

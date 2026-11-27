@@ -221,6 +221,10 @@ button { cursor: pointer; border: none; background: none; }
 .btn--dark  { --btn-bg: var(--ink); --btn-fg: #fff; }
 .btn--dark:hover { background: #3a2a1e; }
 
+/* WhatsApp: verde da marca do app, para o cliente reconhecer de longe */
+.btn--whats { --btn-bg: #1FAF55; --btn-fg: #fff; gap: 8px; box-shadow: 0 8px 22px rgba(31,175,85,.28); }
+.btn--whats:hover { background: #178F45; }
+
 .btn--ghost {
   --btn-bg: transparent; --btn-fg: var(--ink);
   border-color: var(--line-strong);

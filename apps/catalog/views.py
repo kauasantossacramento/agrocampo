@@ -412,6 +412,7 @@ def detalhe_produto(request, slug):
         {
             "mostrar_assistente": True,
             "cidades_frete": Cidade.objects.atendidas().prefetch_related("localidades"),
+            "cidade_frete_escolhida": _cidade_frete_escolhida(request),
             "produto": produto,
             "avaliacoes": avaliacoes,
             "ja_avaliou": ja_avaliou,
@@ -581,3 +582,11 @@ def sugestoes(request):
         "grupos": grupos, "termo": termo,
         "ver_todos": f"/busca/?q={termo}",
     })
+
+
+def _cidade_frete_escolhida(request):
+    """A localidade que o cliente já escolheu (fica no carrinho), para vir marcada."""
+    from apps.cart.services import obter_carrinho
+
+    carrinho = obter_carrinho(request, criar=False)
+    return carrinho.cidade_frete_id if carrinho else None

@@ -102,6 +102,15 @@ class Pedido(TimeStampedModel):
         help_text="Abatido quando o cliente fecha em Pix. Zerado se trocar de método.",
     )
     frete = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    frete_a_combinar = models.BooleanField(
+        default=False,
+        help_text="Entrega em ilha ou local sem preço fixo: o frete não está no total "
+                  "e é combinado com o cliente pelo WhatsApp.",
+    )
+    localidade_entrega = models.CharField(
+        "localidade de entrega", max_length=120, blank=True,
+        help_text="Como a cidade aparecia no seletor de frete na hora do pedido.",
+    )
     total = models.DecimalField(max_digits=10, decimal_places=2, default=0)
 
     cupom = models.CharField(max_length=40, blank=True)
@@ -159,6 +168,40 @@ class Pedido(TimeStampedModel):
 
     def get_absolute_url(self):
         return reverse("orders:detalhe", args=[self.numero])
+
+    # ------------------------------------------------------------ WhatsApp
+    def _localidade_texto(self) -> str:
+        if self.localidade_entrega:
+            return self.localidade_entrega
+        endereco = self.endereco_entrega
+        if endereco and endereco.cidade_atendida_id:
+            return endereco.cidade_atendida.rotulo
+        return f"{endereco.cidade}/{endereco.uf}" if endereco else ""
+
+    @property
+    def texto_whatsapp_loja(self) -> str:
+        """Mensagem pronta para o cliente falar com a loja sobre este pedido."""
+        itens = "\n".join(
+            f"- {i.quantidade}x {i.descricao_completa}" for i in self.itens.all()
+        )
+        total = f"{self.total:.2f}".replace(".", ",")
+        frete = " (frete a combinar)" if self.frete_a_combinar else ""
+        linhas = [
+            f"Olá! Sou {self.nome_cliente} e quero falar sobre o pedido {self.numero}.",
+            "Itens:",
+            itens,
+            f"Total: R$ {total}{frete}",
+        ]
+        local = self._localidade_texto()
+        if local:
+            linhas.append(f"Entrega: {local}")
+        return "\n".join(linhas)
+
+    @property
+    def link_whatsapp_loja(self) -> str:
+        from apps.shipping.models import link_whatsapp
+
+        return link_whatsapp(self.texto_whatsapp_loja)
 
     # ------------------------------------------------------------ totais
     def recalcular(self, salvar=True):

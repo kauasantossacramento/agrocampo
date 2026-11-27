@@ -34,7 +34,10 @@ class SilvinhaTests(TestCase):
             preco=Decimal("120.00"), estoque=0, sem_controle_estoque=False,
         )
         Cidade.objects.create(nome="Valença", uf="BA", sede=True, frete=Decimal("8"))
-        Cidade.objects.create(nome="Cairu", uf="BA", frete=Decimal("25"), dias_entrega="4")
+        Cidade.objects.update_or_create(  # já vem da tabela de frete (migração)
+            nome="Cairu", uf="BA",
+            defaults=dict(frete=Decimal("25"), dias_entrega="4", somente_centro=False),
+        )
         config = SiteConfig.load()
         config.assistente_ativo = True
         config.gemini_api_key = "chave-teste"

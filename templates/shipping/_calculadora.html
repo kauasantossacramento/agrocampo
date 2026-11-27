@@ -7,7 +7,7 @@
 {% with cidades=cidades_frete|default:None %}{% endwith %}
 <div class="card card--pad frete-calc" data-frete-calc
      data-url="{% url 'shipping:calcular' %}"
-     data-preco="{{ produto.preco_atual }}" style="margin-bottom:var(--s-5)">
+     data-preco="{{ produto.preco_atual }}" data-produto="{{ produto.pk }}" style="margin-bottom:var(--s-5)">
   <p class="filters__title" style="margin-bottom:var(--s-3)">
     <svg width="16" height="16" style="vertical-align:-3px;color:var(--red)"><use href="#i-caminhao"></use></svg>
     Calcular frete e prazo
@@ -16,7 +16,7 @@
     <select data-frete-cidade aria-label="Cidade de entrega">
       <option value="">Escolha a cidade</option>
       {% for c in cidades_frete %}
-        <option value="{{ c.id }}">{{ c.nome }}/{{ c.uf }}</option>
+        <option value="{{ c.id }}"{% if c.id == cidade_frete_escolhida %} selected{% endif %}>{{ c.rotulo }}</option>
       {% endfor %}
     </select>
     <select data-frete-localidade aria-label="Ilha, povoado ou bairro" hidden>

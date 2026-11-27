@@ -14,6 +14,15 @@ from django.db import models
 
 from apps.core.models import TimeStampedModel
 
+# Texto fixo das cidades em que a loja só chega até o centro
+AVISO_CENTRO = (
+    "Entregamos apenas no centro da cidade. "
+    "Moradores da zona rural retiram o pedido no centro."
+)
+
+# Número usado quando o painel ainda não tem o WhatsApp da loja preenchido
+WHATSAPP_PADRAO = "5575999796559"
+
 DIAS_SEMANA = [
     (0, "Segunda"), (1, "Terça"), (2, "Quarta"), (3, "Quinta"),
     (4, "Sexta"), (5, "Sábado"), (6, "Domingo"),
@@ -68,6 +77,23 @@ class Cidade(TimeStampedModel):
         ),
     )
 
+    somente_centro = models.BooleanField(
+        "entrega só no centro",
+        default=False,
+        help_text=(
+            "Aparece como \"Cidade – Centro\" e avisa que a zona rural retira "
+            "o pedido no centro."
+        ),
+    )
+    frete_a_combinar = models.BooleanField(
+        "frete a combinar",
+        default=False,
+        help_text=(
+            "Ilhas e lugares sem preço fixo: o cliente vê \"Frete a combinar\" "
+            "e um botão para combinar pelo WhatsApp. O pedido fecha sem o frete."
+        ),
+    )
+
     observacao = models.CharField(
         max_length=200, blank=True,
         help_text="Aviso exibido ao cliente no checkout.",
@@ -84,7 +110,16 @@ class Cidade(TimeStampedModel):
         verbose_name_plural = "cidades atendidas"
 
     def __str__(self):
-        return f"{self.nome}/{self.uf}"
+        return self.rotulo
+
+    @property
+    def rotulo(self) -> str:
+        """Como a opção aparece no seletor de frete e no endereço."""
+        if self.somente_centro:
+            return f"{self.nome} – Centro"
+        if self.sede:
+            return f"{self.nome}/{self.uf}"
+        return self.nome
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -252,6 +287,8 @@ def calcular_frete(endereco, subtotal: Decimal) -> dict:
             "cidade": None,
             "localidade": None,
             "atendida": False,
+            "a_combinar": False,
+            "somente_centro": False,
             "prazo": None,
             "avisos": [
                 "Ainda não atendemos esta cidade automaticamente. "
@@ -259,8 +296,25 @@ def calcular_frete(endereco, subtotal: Decimal) -> dict:
             ],
         }
 
+    if cidade.frete_a_combinar:
+        # sem preço fixo: o pedido fecha sem frete e a loja combina o valor
+        # e o dia da travessia pelo WhatsApp
+        avisos = ["O valor e o dia da entrega são combinados com a loja pelo WhatsApp."]
+        if cidade.observacao:
+            avisos.append(cidade.observacao)
+        return {
+            "valor": Decimal("0"),
+            "cidade": cidade,
+            "localidade": None,
+            "atendida": True,
+            "a_combinar": True,
+            "somente_centro": cidade.somente_centro,
+            "prazo": None,
+            "avisos": avisos,
+        }
+
     valor = cidade.calcular_frete(subtotal)
-    avisos = []
+    avisos = [AVISO_CENTRO] if cidade.somente_centro else []
 
     if localidade and localidade.ativo:
         # o acréscimo entra mesmo com frete grátis: é custo de travessia,
@@ -295,6 +349,32 @@ def calcular_frete(endereco, subtotal: Decimal) -> dict:
         "cidade": cidade,
         "localidade": localidade,
         "atendida": True,
+        "a_combinar": False,
+        "somente_centro": cidade.somente_centro,
         "prazo": prazo,
         "avisos": avisos,
     }
+
+
+# ------------------------------------------------------------- WhatsApp
+def numero_whatsapp_loja() -> str:
+    """Número da loja no formato do wa.me (só dígitos, com o 55)."""
+    from apps.core.models import SiteConfig
+
+    numero = "".join(c for c in SiteConfig.load().whatsapp if c.isdigit())
+    if not numero:
+        return WHATSAPP_PADRAO
+    return numero if numero.startswith("55") else "55" + numero
+
+
+def link_whatsapp(texto: str) -> str:
+    from urllib.parse import quote
+
+    return f"https://wa.me/{numero_whatsapp_loja()}?text={quote(texto)}"
+
+
+def texto_combinar_frete(local: str, itens) -> str:
+    """Mensagem para combinar o frete. `itens` = [(nome, quantidade), ...]."""
+    texto = f"Olá! Quero combinar o frete para {local}."
+    partes = "; ".join(f"{nome}, quantidade {qtd}" for nome, qtd in itens)
+    return f"{texto} Produto: {partes}." if partes else texto

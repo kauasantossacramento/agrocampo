@@ -1246,23 +1246,46 @@
   cidade.addEventListener('change', filtrarLocalidades);
   filtrarLocalidades();
 
+  const esc = (t) => String(t || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   async function calcular() {
     if (!cidade.value) { saida.hidden = false; saida.textContent = 'Escolha a cidade.'; return; }
     const qtd = document.querySelector('[data-qty-input]');
-    const subtotal = (parseFloat(caixa.dataset.preco) || 0) * (qtd ? parseInt(qtd.value, 10) || 1 : 1);
-    const p = new URLSearchParams({ cidade: cidade.value, localidade: local.value, subtotal: subtotal.toFixed(2) });
+    const quantidade = qtd ? parseInt(qtd.value, 10) || 1 : 1;
+    const subtotal = (parseFloat(caixa.dataset.preco) || 0) * quantidade;
+    const p = new URLSearchParams({
+      cidade: cidade.value, localidade: local.value, subtotal: subtotal.toFixed(2),
+      produto: caixa.dataset.produto || '', quantidade: quantidade,
+    });
     saida.hidden = false; saida.textContent = 'Calculando…';
     try {
       const r = await fetch(caixa.dataset.url + '?' + p.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
       const d = await r.json();
-      const valor = d.gratis ? '<strong style="color:var(--green)">Frete grátis</strong>' : '<strong>R$ ' + d.valor + '</strong>';
-      const prazo = d.prazo_extenso ? ' · entrega prevista ' + d.prazo_extenso : '';
-      const avisos = (d.avisos || []).map(a => '<div class="xs muted">' + a + '</div>').join('');
-      saida.innerHTML = valor + prazo + avisos;
+      let html;
+      if (d.a_combinar) {
+        // ilhas: sem valor fixo, combina pelo WhatsApp
+        html = '<strong>Frete a combinar</strong>'
+          + (d.whatsapp ? '<a class="btn btn--whats btn--sm frete-calc__whats" href="' + esc(d.whatsapp)
+            + '" target="_blank" rel="noopener"><svg width="16" height="16"><use href="#i-whatsapp"></use></svg>'
+            + 'Combinar frete pelo WhatsApp</a>' : '');
+      } else {
+        html = (d.gratis ? '<strong style="color:var(--green)">Frete grátis</strong>' : '<strong>R$ ' + esc(d.valor) + '</strong>')
+          + (d.prazo_extenso ? ' · entrega prevista ' + esc(d.prazo_extenso) : '');
+      }
+      const avisos = (d.avisos || []).slice();
+      if (d.somente_centro && avisos.length) {
+        html += '<div class="frete-calc__centro">' + esc(avisos.shift()) + '</div>';
+      }
+      html += avisos.map(a => '<div class="xs muted">' + esc(a) + '</div>').join('');
+      saida.innerHTML = html;
     } catch (e) {
       saida.textContent = 'Não consegui calcular agora.';
     }
   }
+  // escolher a cidade já calcula: um clique a menos
+  cidade.addEventListener('change', () => { if (cidade.value) calcular(); });
+  // a localidade escolhida antes (guardada no carrinho) já vem calculada
+  if (cidade.value) calcular();
   botao.addEventListener('click', calcular);
 })();
 

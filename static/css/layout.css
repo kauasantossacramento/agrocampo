@@ -1687,6 +1687,16 @@
 .frete-calc__campos { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .frete-calc__campos select { flex: 1 1 160px; min-width: 0; }
 .frete-calc__resultado { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px dashed var(--line); }
+.frete-calc__whats { display: flex; width: fit-content; margin: var(--s-2) 0; }
+/* "só no centro" e "pedido mínimo": recados que mudam a compra, em destaque */
+.frete-calc__centro, .aviso-frete {
+  margin: var(--s-2) 0; padding: 8px 10px; border-radius: var(--r-sm);
+  background: #FFF6D6; border-left: 3px solid var(--yellow-deep);
+  font-size: var(--fs-xs); color: var(--ink); line-height: 1.4;
+}
+.aviso-frete--erro { background: var(--red-wash); border-left-color: var(--red); }
+.frete-escolha { display: flex; gap: var(--s-2); align-items: center; margin: var(--s-2) 0 var(--s-1); }
+.frete-escolha select { flex: 1; min-width: 0; font-size: var(--fs-sm); padding: 6px 8px; }
 
 /* busca no celular: botão redondo escuro com a lupa branca */
 .header__busca-movel-btn {

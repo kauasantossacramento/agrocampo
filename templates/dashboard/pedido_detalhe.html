@@ -54,7 +54,7 @@
       <div class="summary__row"><span>Subtotal</span><span>R$ {{ pedido.subtotal|floatformat:2 }}</span></div>
       {% if pedido.desconto_assinatura %}<div class="summary__row summary__row--green"><span>Desconto assinatura</span><span>−R$ {{ pedido.desconto_assinatura|floatformat:2 }}</span></div>{% endif %}
       {% if pedido.desconto %}<div class="summary__row summary__row--green"><span>Cupom {{ pedido.cupom }}</span><span>−R$ {{ pedido.desconto|floatformat:2 }}</span></div>{% endif %}
-      <div class="summary__row"><span>Frete</span><span>R$ {{ pedido.frete|floatformat:2 }}</span></div>
+      <div class="summary__row"><span>Frete{% if pedido.localidade_entrega %} · {{ pedido.localidade_entrega }}{% endif %}</span><span>{% if pedido.frete_a_combinar %}<strong style="color:var(--red)">A combinar</strong>{% else %}R$ {{ pedido.frete|floatformat:2 }}{% endif %}</span></div>
       <div class="summary__total"><span>Total</span><span>R$ {{ pedido.total|floatformat:2 }}</span></div>
     </div>
 

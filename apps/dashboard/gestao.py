@@ -239,7 +239,7 @@ class CidadeForm(_EstilizadoMixin, forms.ModelForm):
     class Meta:
         model = Cidade
         fields = ("nome", "uf", "sede", "frete", "frete_gratis_acima_de",
-                  "horario_a_partir_de", "prazo_dias", "observacao", "ordem", "ativo")
+                  "somente_centro", "frete_a_combinar", "horario_a_partir_de", "prazo_dias", "observacao", "ordem", "ativo")
         widgets = {
             "uf": forms.TextInput(attrs={"maxlength": 2, "autocapitalize": "characters"}),
             "frete": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
@@ -667,9 +667,9 @@ SECOES: dict[str, Secao] = {
         ordenacao=("-sede", "ordem", "nome"),
         busca=("nome",),
         colunas=[
-            ("Cidade", lambda o: f"{o.nome}/{o.uf}"),
+            ("Cidade", lambda o: o.rotulo),
             ("Sede", lambda o: o.sede),
-            ("Frete", lambda o: f"R$ {o.frete:.2f}"),
+            ("Frete", lambda o: "A combinar" if o.frete_a_combinar else f"R$ {o.frete:.2f}"),
             ("Dias", lambda o: o.dias_legivel),
             ("Prazo", lambda o: f"{o.prazo_dias} dia(s)"),
             ("Localidades", lambda o: o.localidades.count()),

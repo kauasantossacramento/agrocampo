@@ -22,9 +22,11 @@ class BaseEntrega(TestCase):
             nome="Valença", uf="BA", sede=True,
             frete=Decimal("8.00"), prazo_dias=0,
         )
-        cls.taperoa = Cidade.objects.create(
+        # Taperoá já vem da tabela de frete (migração): aqui só ganha os valores do teste
+        cls.taperoa, _ = Cidade.objects.update_or_create(
             nome="Taperoá", uf="BA",
-            frete=Decimal("18.00"), dias_entrega="4", prazo_dias=1,
+            defaults=dict(frete=Decimal("18.00"), dias_entrega="4", prazo_dias=1,
+                          somente_centro=False, frete_gratis_acima_de=None),
         )
         cls.guaibim = Localidade.objects.create(
             cidade=cls.valenca, nome="Ilha do Guaibim",

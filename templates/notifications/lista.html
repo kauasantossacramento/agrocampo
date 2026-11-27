@@ -17,7 +17,7 @@
           <strong>{{ n.titulo }}</strong>
           <span class="xs muted">{{ n.criado_em|timesince }} atrás</span>
         </div>
-        {% if n.mensagem %}<p class="small muted" style="margin:var(--s-2) 0 0">{{ n.mensagem }}</p>{% endif %}
+        {% if n.mensagem %}<p class="small muted" style="margin:var(--s-2) 0 0">{{ n.mensagem|urlize|linebreaksbr }}</p>{% endif %}
         {% if n.link %}<a href="{{ n.link }}" class="small strong link-underline" style="display:inline-block;margin-top:var(--s-3)">Ver detalhes →</a>{% endif %}
       </div>
     {% empty %}

@@ -108,16 +108,42 @@
             <div class="summary__row summary__row--green"><span>Cupom {{ carrinho.cupom.codigo }}</span><span>−R$ {{ carrinho.desconto_cupom|floatformat:2 }}</span></div>
           {% endif %}
           <div class="summary__row">
-            <span>Frete{% if entrega.cidade %} · {{ entrega.cidade.nome }}{% endif %}</span>
-            <span>{% if not entrega.valor %}<strong style="color:var(--green-deep)">Grátis</strong>{% else %}R$ {{ entrega.valor|floatformat:2 }}{% endif %}</span>
+            <span>Frete{% if entrega.cidade %} · {{ entrega.cidade.rotulo }}{% endif %}</span>
+            <span>{% if entrega.a_combinar %}<strong>A combinar</strong>{% elif not entrega.valor %}<strong style="color:var(--green-deep)">Grátis</strong>{% else %}R$ {{ entrega.valor|floatformat:2 }}{% endif %}</span>
           </div>
-          {% if entrega.estimado %}
+
+          {% if cidades_frete %}
+            {# a mesma lista da página do produto: a escolha fica no carrinho #}
+            <form method="post" action="{% url 'cart:frete' %}" class="frete-escolha">
+              {% csrf_token %}
+              <select name="cidade" aria-label="Entregar em" onchange="this.form.submit()">
+                {% for c in cidades_frete %}
+                  <option value="{{ c.id }}"{% if entrega.cidade.id == c.id %} selected{% endif %}>{{ c.rotulo }}</option>
+                {% endfor %}
+              </select>
+              <noscript><button type="submit" class="btn btn--ghost btn--sm">Calcular</button></noscript>
+            </form>
+          {% endif %}
+
+          {% if entrega.somente_centro %}
+            <p class="aviso-frete">Entregamos apenas no centro da cidade. Moradores da zona rural retiram o pedido no centro.</p>
+          {% endif %}
+
+          {% if entrega.a_combinar %}
+            <p class="xs muted" style="margin:var(--s-2) 0">Frete a combinar: o valor e o dia da entrega são combinados com a loja. Você pode fechar o pedido agora e pagar o frete à parte.</p>
+            {% if whatsapp_frete %}
+              <a href="{{ whatsapp_frete }}" target="_blank" rel="noopener" class="btn btn--whats btn--sm btn--block">
+                <svg width="16" height="16"><use href="#i-whatsapp"></use></svg>
+                Combinar frete pelo WhatsApp
+              </a>
+            {% endif %}
+          {% elif entrega.estimado %}
             <p class="xs muted" style="margin:2px 0 0">
               Valor estimado — confirme o endereço no próximo passo.
             </p>
           {% endif %}
 
-          {% if not carrinho.frete_gratis %}
+          {% if not carrinho.frete_gratis and not entrega.a_combinar and entrega.cidade.frete_gratis_acima_de != 0 %}
             <div style="margin-top:var(--s-3)">
               <p class="xs muted" style="margin:0">
                 Faltam <strong style="color:var(--ink)">R$ {{ carrinho.falta_para_frete_gratis|floatformat:2 }}</strong> para o frete grátis
@@ -129,7 +155,14 @@
             </div>
           {% endif %}
 
-          <div class="summary__total"><span>Total</span><span>R$ {{ carrinho.total|floatformat:2 }}</span></div>
+          <div class="summary__total"><span>Total{% if entrega.a_combinar %} <small class="muted">(sem o frete)</small>{% endif %}</span><span>R$ {{ carrinho.total|floatformat:2 }}</span></div>
+
+          {% if carrinho.abaixo_do_minimo %}
+            <p class="aviso-frete aviso-frete--erro" data-pedido-minimo role="alert">
+              <strong>Pedido mínimo para entrega: R$ {{ carrinho.pedido_minimo|floatformat:2 }}.</strong>
+              Faltam R$ {{ carrinho.falta_para_minimo|floatformat:2 }} em produtos.
+            </p>
+          {% endif %}
 
           {% if entrega.prazo or site.aviso_entrega or avisos_entrega %}
             <div class="entrega-avisos" style="margin-top:var(--s-4)">
@@ -155,9 +188,15 @@
             R$ {% widthratio carrinho.total provedor.parcelas_sem_juros 1 %}</strong> sem juros no cartão
           </p>
 
-          <a href="{% url 'cart:checkout' %}" class="btn btn--primary btn--block btn--lg">
-            {% if user.is_authenticated %}Finalizar compra{% else %}Entrar e finalizar{% endif %}
-          </a>
+          {% if carrinho.abaixo_do_minimo %}
+            <button type="button" class="btn btn--primary btn--block btn--lg" disabled aria-disabled="true">
+              {% if user.is_authenticated %}Finalizar compra{% else %}Entrar e finalizar{% endif %}
+            </button>
+          {% else %}
+            <a href="{% url 'cart:checkout' %}" class="btn btn--primary btn--block btn--lg">
+              {% if user.is_authenticated %}Finalizar compra{% else %}Entrar e finalizar{% endif %}
+            </a>
+          {% endif %}
           <a href="{% url 'catalog:catalogo' %}" class="btn btn--ghost btn--block" style="margin-top:var(--s-2)">Continuar comprando</a>
 
           <div class="alert alert--info" style="margin-top:var(--s-5)">

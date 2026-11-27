@@ -19,12 +19,19 @@
     <div data-reveal="left">
       <div class="stack" data-option-group>
         {% for e in enderecos %}
-          <label class="option {% if e.padrao %}is-selected{% endif %}">
-            <input type="radio" name="endereco" value="{{ e.id }}" {% if e.padrao %}checked{% endif %} required>
+          <label class="option {% if e.marcado %}is-selected{% endif %}">
+            <input type="radio" name="endereco" value="{{ e.id }}" {% if e.marcado %}checked{% endif %} required
+                   data-frete-local="{{ e.entrega.cidade.rotulo|default:'' }}"
+                   data-frete-valor="{% if e.entrega.a_combinar %}A combinar{% elif not e.entrega.valor %}Grátis{% else %}R$ {{ e.entrega.valor|floatformat:2 }}{% endif %}"
+                   data-frete-total="R$ {{ e.total_com_frete|floatformat:2 }}"
+                   data-frete-combinar="{% if e.entrega.a_combinar %}1{% endif %}"
+                   data-frete-centro="{% if e.entrega.somente_centro %}1{% endif %}"
+                   data-frete-whats="{{ e.whatsapp_frete }}">
             <span>
               <span class="option__title">{{ e.apelido }} — {{ e.destinatario }}</span>
               <span class="option__desc">{{ e.linha_unica }}</span>
               <span class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
+                {% if e.cidade_atendida %}<span class="badge badge--gray">{{ e.cidade_atendida.rotulo }}</span>{% endif %}
                 {% if e.zona_rural %}<span class="badge badge--amber">Zona rural</span>{% endif %}
                 {% if e.localidade %}
                   <span class="badge {% if e.localidade.acesso_por_barco %}badge--blue{% else %}badge--gray{% endif %}">
@@ -48,6 +55,14 @@
       </div>
 
       <a href="{% url 'accounts:enderecos' %}?next={{ request.path|urlencode }}" class="btn btn--ghost btn--sm" style="margin-top:var(--s-4)">+ Adicionar endereço</a>
+
+      {% if escolhida_sem_endereco %}
+        <div class="alert alert--info" style="margin-top:var(--s-4)">
+          <svg width="16" height="16"><use href="#i-info"></use></svg>
+          <span>No carrinho você escolheu <strong>{{ escolhida_sem_endereco.rotulo }}</strong>, mas não tem endereço lá.
+          O frete é sempre o da cidade do endereço marcado — cadastre um endereço em {{ escolhida_sem_endereco.nome }} para receber lá.</span>
+        </div>
+      {% endif %}
 
       {% if entrega.avisos or avisos_entrega %}
         <div class="entrega-avisos" data-reveal>
@@ -90,15 +105,52 @@
         {% if carrinho.desconto_assinatura %}<div class="summary__row summary__row--green"><span>Desconto assinatura</span><span>−R$ {{ carrinho.desconto_assinatura|floatformat:2 }}</span></div>{% endif %}
         {% if carrinho.desconto_cupom %}<div class="summary__row summary__row--green"><span>Cupom</span><span>−R$ {{ carrinho.desconto_cupom|floatformat:2 }}</span></div>{% endif %}
         <div class="summary__row">
-          <span>Frete{% if entrega.cidade %} · {{ entrega.cidade.nome }}{% endif %}</span>
-          <span>{% if not entrega.valor %}Grátis{% else %}R$ {{ entrega.valor|floatformat:2 }}{% endif %}</span>
+          <span>Frete<span data-resumo-local>{% if entrega.cidade %} · {{ entrega.cidade.rotulo }}{% endif %}</span></span>
+          <span data-resumo-frete>{% if entrega.a_combinar %}A combinar{% elif not entrega.valor %}Grátis{% else %}R$ {{ entrega.valor|floatformat:2 }}{% endif %}</span>
         </div>
-        <div class="summary__total"><span>Total</span><span>R$ {{ carrinho.total|floatformat:2 }}</span></div>
-        <button type="submit" class="btn btn--primary btn--block btn--lg" style="margin-top:var(--s-5)" {% if not enderecos %}disabled{% endif %}>
+        <p class="aviso-frete" data-resumo-centro {% if not entrega.somente_centro %}hidden{% endif %}>Entregamos apenas no centro da cidade. Moradores da zona rural retiram o pedido no centro.</p>
+        <div data-resumo-combinar {% if not entrega.a_combinar %}hidden{% endif %}>
+          <p class="xs muted" style="margin:var(--s-2) 0">Frete a combinar: o pedido fecha sem o frete e a loja combina o valor e o dia com você.</p>
+          <a href="{{ whatsapp_frete }}" target="_blank" rel="noopener" class="btn btn--whats btn--sm btn--block" data-resumo-whats>
+            <svg width="16" height="16"><use href="#i-whatsapp"></use></svg>
+            Combinar frete pelo WhatsApp
+          </a>
+        </div>
+        <div class="summary__total"><span>Total<small class="muted" data-resumo-sem-frete {% if not entrega.a_combinar %}hidden{% endif %}> (sem o frete)</small></span><span data-resumo-total>R$ {{ total|floatformat:2 }}</span></div>
+        {% if carrinho.abaixo_do_minimo %}
+          <p class="aviso-frete aviso-frete--erro" role="alert">
+            <strong>Pedido mínimo para entrega: R$ {{ carrinho.pedido_minimo|floatformat:2 }}.</strong>
+            <a href="{% url 'cart:detalhe' %}">Voltar ao carrinho</a>
+          </p>
+        {% endif %}
+        <button type="submit" class="btn btn--primary btn--block btn--lg" style="margin-top:var(--s-5)" {% if not enderecos or carrinho.abaixo_do_minimo %}disabled{% endif %}>
           Ir para o pagamento
         </button>
       </div>
     </aside>
   </form>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* trocar o endereço troca o frete e o total do resumo: o pedido fecha com o
+   frete do endereço marcado, então o resumo mostra exatamente esse */
+(function () {
+  const $ = (sel) => document.querySelector(sel);
+  document.querySelectorAll('input[name="endereco"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (!radio.checked) return;
+      const d = radio.dataset;
+      $('[data-resumo-local]').textContent = d.freteLocal ? ' · ' + d.freteLocal : '';
+      $('[data-resumo-frete]').textContent = d.freteValor;
+      $('[data-resumo-total]').textContent = d.freteTotal;
+      $('[data-resumo-centro]').hidden = !d.freteCentro;
+      $('[data-resumo-combinar]').hidden = !d.freteCombinar;
+      $('[data-resumo-sem-frete]').hidden = !d.freteCombinar;
+      if (d.freteWhats) $('[data-resumo-whats]').href = d.freteWhats;
+    });
+  });
+})();
+</script>
 {% endblock %}

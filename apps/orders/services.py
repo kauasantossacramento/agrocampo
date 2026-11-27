@@ -18,17 +18,32 @@ class EstoqueInsuficiente(Exception):
         super().__init__(f"Sem estoque suficiente para: {nomes}")
 
 
+class PedidoAbaixoDoMinimo(ValueError):
+    """Subtotal menor que o pedido mínimo para entrega."""
+
+    def __init__(self, minimo):
+        self.minimo = minimo
+        valor = f"{minimo:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+        super().__init__(f"Pedido mínimo para entrega: R$ {valor}.")
+
+
 @transaction.atomic
 def criar_pedido_do_carrinho(carrinho, usuario, endereco=None, observacoes="") -> Pedido:
     """Congela o carrinho em um pedido. O estoque só é baixado na separação."""
     if carrinho.vazio:
         raise ValueError("Carrinho vazio.")
 
+    # a mesma regra que o carrinho e o checkout mostram, conferida aqui para
+    # que nenhum caminho (formulário antigo, requisição montada) escape dela
+    if carrinho.abaixo_do_minimo:
+        raise PedidoAbaixoDoMinimo(carrinho.pedido_minimo)
+
     indisponiveis = [i for i in carrinho.linhas if not i.disponivel]
     if indisponiveis:
         raise EstoqueInsuficiente(indisponiveis)
 
     endereco = endereco or usuario.endereco_padrao
+    entrega = carrinho.entrega(endereco)
     pedido = Pedido.objects.create(
         usuario=usuario,
         status=Pedido.Status.AGUARDANDO_PAGAMENTO,
@@ -37,7 +52,9 @@ def criar_pedido_do_carrinho(carrinho, usuario, endereco=None, observacoes="") -
         telefone_cliente=usuario.telefone,
         endereco_entrega=endereco,
         endereco_texto=endereco.linha_unica if endereco else "",
-        frete=carrinho.entrega(endereco)["valor"],
+        frete=entrega["valor"],
+        frete_a_combinar=bool(entrega.get("a_combinar")),
+        localidade_entrega=entrega["cidade"].rotulo if entrega.get("cidade") else "",
         desconto=carrinho.desconto_cupom,
         cupom=carrinho.cupom.codigo if carrinho.cupom else "",
         observacoes=observacoes,
