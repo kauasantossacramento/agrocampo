@@ -451,6 +451,14 @@ class ProvedorPagamentoForm(_EstilizadoMixin, forms.ModelForm):
             "soft_descriptor": forms.TextInput(attrs={"maxlength": 22}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # o Santander só faz Pix: tem cadastro próprio, logo abaixo
+        self.fields["driver"].choices = [
+            c for c in self.fields["driver"].choices
+            if c[0] != ProvedorPagamento.Driver.SANTANDER
+        ]
+
     def clean(self):
         dados = super().clean()
 
@@ -516,3 +524,106 @@ class ProvedorPagamentoForm(_EstilizadoMixin, forms.ModelForm):
                     + ". Enquanto faltar, a loja opera em modo simulado.",
                 )
         return dados
+
+
+class SantanderPixForm(_EstilizadoMixin, forms.ModelForm):
+    """Pix pelo Santander: credenciais do Portal do Desenvolvedor e certificado.
+
+    O segredo e a chave privada não voltam para a tela depois de salvos:
+    campo em branco mantém o que já está guardado.
+    """
+
+    GUARDADOS = ("santander_client_secret", "santander_chave_privada")
+
+    class Meta:
+        model = ProvedorPagamento
+        fields = (
+            "ativo", "ambiente",
+            "santander_client_id", "santander_client_secret",
+            "santander_certificado", "santander_chave_privada",
+            "santander_pix_chave",
+            "santander_token_url_sandbox", "santander_base_url_sandbox",
+            "santander_token_url_producao", "santander_base_url_producao",
+            "pix_expira_em_minutos", "timeout_segundos",
+        )
+        labels = {"ativo": "Receber o Pix pelo Santander"}
+        widgets = {
+            "santander_client_secret": forms.PasswordInput(
+                render_value=False, attrs={"autocomplete": "new-password"}
+            ),
+            "santander_certificado": forms.Textarea(attrs={
+                "rows": 4, "spellcheck": "false",
+                "placeholder": "-----BEGIN CERTIFICATE-----",
+            }),
+            "santander_chave_privada": forms.Textarea(attrs={
+                "rows": 4, "spellcheck": "false", "autocomplete": "off",
+                "placeholder": "Começa com -----BEGIN e a palavra KEY",
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.GUARDADOS:
+            self.fields[campo].required = False
+            self.initial[campo] = ""
+            if self.instance and getattr(self.instance, campo, ""):
+                self.fields[campo].widget.attrs["placeholder"] = (
+                    "Já cadastrado. Deixe em branco para manter."
+                )
+
+    def clean(self):
+        dados = super().clean()
+        for campo in self.GUARDADOS:
+            if not (dados.get(campo) or "").strip():
+                dados[campo] = getattr(self.instance, campo, "")
+
+        certificado = (dados.get("santander_certificado") or "").strip()
+        if certificado and "BEGIN CERTIFICATE" not in certificado:
+            self.add_error(
+                "santander_certificado",
+                "Cole o certificado em texto, começando por -----BEGIN CERTIFICATE-----.",
+            )
+        chave = (dados.get("santander_chave_privada") or "").strip()
+        if chave and "PRIVATE KEY" not in chave:
+            self.add_error(
+                "santander_chave_privada",
+                "Cole a chave do certificado em texto (o arquivo .pem que começa com -----BEGIN).",
+            )
+        elif "ENCRYPTED" in chave:
+            self.add_error(
+                "santander_chave_privada",
+                "Esta chave está protegida por senha. Use a versão sem senha.",
+            )
+
+        if dados.get("ativo"):
+            provisorio = ProvedorPagamento(
+                driver=ProvedorPagamento.Driver.SANTANDER,
+                **{c: dados.get(c) or "" for c in (
+                    "santander_client_id", "santander_client_secret",
+                    "santander_certificado", "santander_chave_privada",
+                    "santander_pix_chave",
+                )},
+            )
+            if provisorio.santander_faltando:
+                self.add_error(
+                    None,
+                    "Para receber o Pix pelo Santander falta preencher: "
+                    + ", ".join(provisorio.santander_faltando)
+                    + ". Enquanto isso o Pix continua saindo pelo provedor atual.",
+                )
+        return dados
+
+    def save(self, commit=True):
+        provedor = super().save(commit=False)
+        for campo in self.GUARDADOS:
+            setattr(provedor, campo, self.cleaned_data.get(campo) or "")
+        provedor.driver = ProvedorPagamento.Driver.SANTANDER
+        provedor.aceita_cartao = False
+        provedor.aceita_boleto = False
+        provedor.aceita_pix = True
+        # credencial nova pede token novo
+        provedor.access_token = ""
+        provedor.access_token_expira_em = None
+        if commit:
+            provedor.save()
+        return provedor

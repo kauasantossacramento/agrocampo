@@ -12,4 +12,8 @@ urlpatterns = [
     path("webhook/stone/", views.webhook, name="webhook"),
     path("webhook/cielo/", views.webhook_cielo, name="webhook_cielo"),
     path("webhook/pagarme/", views.webhook_pagarme, name="webhook_pagarme"),
+    # o padrão do Banco Central acrescenta "/pix" ao endereço cadastrado
+    path("webhook/santander/<str:token>/", views.webhook_santander, name="webhook_santander"),
+    path("webhook/santander/<str:token>/pix", views.webhook_santander),
+    path("webhook/santander/<str:token>/pix/", views.webhook_santander),
 ]

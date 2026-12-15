@@ -36,6 +36,43 @@ ENDPOINTS = {
     "cartao_salvo": "/1/card/",
 }
 
+# Elo usa faixas que começam com 4, 5 e 6: conferida antes de Visa e Master,
+# senão um Elo vira Visa e a Cielo recusa por bandeira errada
+ELO_PREFIXOS = (
+    "401178", "401179", "431274", "438935", "451416", "457393", "457631",
+    "457632", "504175", "627780", "636297", "636368",
+)
+ELO_FAIXAS = (
+    (506699, 506778), (509000, 509999), (650031, 650033), (650035, 650051),
+    (650405, 650439), (650485, 650538), (650541, 650598), (650700, 650718),
+    (650720, 650727), (650901, 650978), (651652, 651679), (655000, 655019),
+    (655021, 655058),
+)
+
+
+def bandeira_cielo(numero: str) -> str:
+    """Bandeira no vocabulário da Cielo (Visa, Master, Elo, Amex...)."""
+    n = "".join(c for c in str(numero) if c.isdigit())
+    seis = int(n[:6]) if len(n) >= 6 else 0
+    if n.startswith(ELO_PREFIXOS) or any(a <= seis <= b for a, b in ELO_FAIXAS):
+        return "Elo"
+    if n.startswith(("606282", "3841")):
+        return "Hipercard"
+    if n.startswith(("34", "37")):
+        return "Amex"
+    if n.startswith(("36", "38", "300", "301", "302", "303", "304", "305")):
+        return "Diners"
+    if n.startswith("35"):
+        return "JCB"
+    if n.startswith(("6011", "65")):
+        return "Discover"
+    if n.startswith("4"):
+        return "Visa"
+    if n[:2] in {"51", "52", "53", "54", "55"} or 222100 <= seis <= 272099:
+        return "Master"
+    return "Visa"  # a Cielo exige o campo; o emissor confere de qualquer jeito
+
+
 # status numérico da Cielo -> status do model Pagamento
 MAPA_STATUS = {
     0: "processando",      # NotFinished
@@ -134,7 +171,10 @@ class CieloGateway(GatewayBase):
             bandeira=cartao.get("Brand", ""),
             ultimos_digitos=(cartao.get("CardNumber", "") or "")[-4:],
             pix_qrcode=pagamento.get("QrCodeString", ""),
-            pix_qrcode_imagem=pagamento.get("QrCodeBase64Image", ""),
+            # a imagem vem em base64 cru (milhares de caracteres) e o campo
+            # guarda endereço de até 500: a tela do Pix desenha o QR a partir
+            # do copia-e-cola, que é o mesmo código
+            pix_qrcode_imagem="",
             boleto_url=pagamento.get("Url", "") if pagamento.get("BarCodeNumber") else "",
             boleto_linha_digitavel=pagamento.get("DigitableLine", ""),
             bruto=corpo if isinstance(corpo, dict) else {"erros": corpo},
@@ -144,15 +184,23 @@ class CieloGateway(GatewayBase):
         )
 
     def _cliente(self, pagamento) -> dict:
-        """Dados do comprador, no formato que a Cielo espera."""
+        """Dados do comprador, no formato que a Cielo espera.
+
+        O Pix da Cielo recusa comprador sem CPF; o checkout pede o CPF antes
+        (`exige_documento`) e ele fica no cadastro de quem compra.
+        """
         pedido = pagamento.pedido
-        usuario = getattr(pedido, "cliente", None)
-        nome = (getattr(usuario, "get_full_name", lambda: "")() or "").strip()
-        dados = {"Name": nome or "Cliente AgroCampo"}
-        if getattr(usuario, "email", ""):
-            dados["Email"] = usuario.email
-        documento = (getattr(usuario, "cpf", "") or "").replace(".", "").replace("-", "")
-        if documento:
+        usuario = getattr(pedido, "usuario", None)
+        nome = (
+            (getattr(pedido, "nome_cliente", "") or "").strip()
+            or (getattr(usuario, "get_full_name", lambda: "")() or "").strip()
+        )
+        dados = {"Name": (nome or "Cliente AgroCampo")[:255]}
+        email = getattr(pedido, "email_cliente", "") or getattr(usuario, "email", "")
+        if email:
+            dados["Email"] = email
+        documento = "".join(c for c in (getattr(usuario, "cpf", "") or "") if c.isdigit())
+        if len(documento) == 11:
             dados["Identity"] = documento
             dados["IdentityType"] = "CPF"
         return dados
@@ -177,7 +225,7 @@ class CieloGateway(GatewayBase):
                     "Holder": cartao.nome,
                     "ExpirationDate": f"{cartao.validade_mes:02d}/{cartao.validade_ano}",
                     "SecurityCode": cartao.cvv,
-                    "Brand": cartao.bandeira,
+                    "Brand": bandeira_cielo(cartao.numero),
                     # guarda o cartão na Cielo e devolve um token: é ele que
                     # permite a cobrança automática da assinatura
                     "SaveCard": True,
@@ -219,7 +267,7 @@ class CieloGateway(GatewayBase):
             "CardNumber": cartao.numero.replace(" ", ""),
             "Holder": cartao.nome,
             "ExpirationDate": f"{cartao.validade_mes:02d}/{cartao.validade_ano}",
-            "Brand": cartao.bandeira,
+            "Brand": bandeira_cielo(cartao.numero),
         }
         http, corpo, ms, url = self._chamar("POST", ENDPOINTS["cartao_salvo"], payload)
         token = (corpo or {}).get("CardToken", "") if isinstance(corpo, dict) else ""

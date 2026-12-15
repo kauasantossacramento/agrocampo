@@ -602,7 +602,8 @@ class Produto(TimeStampedModel, SluggedModel):
         validators=[MaxValueValidator(100)],
         help_text="0 é o normal. Quanto maior, mais na frente o produto aparece "
                   "entre os resultados — use 10 para a linha que a loja quer "
-                  "empurrar hoje.",
+                  "empurrar hoje, e um número maior (20, 30) para passar na "
+                  "frente de quem já está com 10.",
     )
     categoria = models.ForeignKey(
         Categoria, on_delete=models.PROTECT, related_name="produtos"

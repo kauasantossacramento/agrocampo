@@ -434,6 +434,81 @@
       <svg width="15" height="15"><use href="#i-check"></use></svg>Salvar pagamentos
     </button>
   </form>
+
+  {% comment %}
+    Pix pelo Santander. Cadastro à parte porque o Santander só recebe Pix:
+    o cartão continua no provedor de cima. Ligado e completo, todo Pix novo
+    sai pela conta Santander; desligado, nada muda.
+  {% endcomment %}
+  <form method="post" action="{% url 'dashboard:salvar_santander' %}" id="santander"
+        class="card card--pad" style="margin-top:var(--s-6)">
+    {% csrf_token %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:var(--s-3);flex-wrap:wrap;margin-bottom:var(--s-2)">
+      <h3 style="font-size:var(--fs-base)">Pix pelo Santander</h3>
+      {% if santander.ativo and santander.credenciais_completas %}
+        <span class="badge badge--green">Recebendo o Pix · {{ santander.get_ambiente_display }}</span>
+      {% elif santander.ativo %}
+        <span class="badge badge--amber">Cadastro incompleto</span>
+      {% else %}
+        <span class="badge badge--gray">Desligado</span>
+      {% endif %}
+    </div>
+    <p class="xs muted" style="margin-bottom:var(--s-4)">
+      Com o Santander ligado, o Pix das compras cai direto na conta Santander da loja.
+      O cartão continua no provedor de cima. Os dados vêm do
+      <strong>Portal do Desenvolvedor Santander</strong> (aplicação do Pix) e do
+      certificado digital da empresa.
+    </p>
+
+    <div class="grid grid--2" style="gap:var(--s-4)">
+      <label class="switch-row">{{ form_santander.ativo }} Receber o Pix pelo Santander</label>
+      <div class="field"><label>Ambiente</label>{{ form_santander.ambiente }}</div>
+      <div class="field"><label>Client ID</label>{{ form_santander.santander_client_id }}</div>
+      <div class="field"><label>Client Secret</label>{{ form_santander.santander_client_secret }}</div>
+      <div class="field" style="grid-column:1/-1">
+        <label>Chave Pix da conta Santander</label>{{ form_santander.santander_pix_chave }}
+      </div>
+      <div class="field">
+        <label>Certificado digital (texto PEM)</label>{{ form_santander.santander_certificado }}
+      </div>
+      <div class="field">
+        <label>Chave do certificado (texto PEM, sem senha)</label>{{ form_santander.santander_chave_privada }}
+      </div>
+    </div>
+
+    <details style="margin-top:var(--s-4)">
+      <summary class="small">Endereços do banco e prazos</summary>
+      <div class="grid grid--2" style="gap:var(--s-4);margin-top:var(--s-3)">
+        <div class="field"><label>Token · homologação</label>{{ form_santander.santander_token_url_sandbox }}</div>
+        <div class="field"><label>API Pix · homologação</label>{{ form_santander.santander_base_url_sandbox }}</div>
+        <div class="field"><label>Token · produção</label>{{ form_santander.santander_token_url_producao }}</div>
+        <div class="field"><label>API Pix · produção</label>{{ form_santander.santander_base_url_producao }}</div>
+        <div class="field"><label>Validade do Pix (minutos)</label>{{ form_santander.pix_expira_em_minutos }}</div>
+        <div class="field"><label>Espera máxima pelo banco (segundos)</label>{{ form_santander.timeout_segundos }}</div>
+      </div>
+    </details>
+
+    <div class="alert alert--info" style="margin-top:var(--s-4)">
+      <svg width="16" height="16"><use href="#i-info"></use></svg>
+      <span>
+        Aviso de pagamento (webhook): <code id="url-webhook-santander">{{ url_webhook_santander }}</code>
+        {% if santander.santander_webhook_cadastrado_em %}
+          <br>Cadastrado no banco em {{ santander.santander_webhook_cadastrado_em|date:"d/m/Y H:i" }}.
+        {% else %}
+          <br>O botão “Testar conexão” cadastra este endereço no banco.
+        {% endif %}
+      </span>
+    </div>
+
+    <div style="display:flex;gap:var(--s-3);flex-wrap:wrap;margin-top:var(--s-4)">
+      <button type="submit" class="btn btn--primary">
+        <svg width="15" height="15"><use href="#i-check"></use></svg>Salvar Santander
+      </button>
+      <button type="submit" class="btn btn--ghost" formaction="{% url 'dashboard:testar_santander' %}">
+        Testar conexão
+      </button>
+    </div>
+  </form>
 </section>
 
 {# ═══════════════════════════════════════════════════ REGRAS DA LOJA #}

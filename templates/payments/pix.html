@@ -34,6 +34,18 @@
     <div class="pix-qr">
       {% if pagamento.pix_qrcode_imagem %}
         <img src="{{ pagamento.pix_qrcode_imagem }}" alt="QR Code do Pix">
+      {% elif pagamento.pix_qrcode %}
+        {# bancos como o Santander só devolvem o copia-e-cola: o QR é desenhado aqui #}
+        <div data-pix-qr="{{ pagamento.pix_qrcode }}" style="display:flex;justify-content:center;padding:var(--s-2);background:#fff;border-radius:var(--r-md)"></div>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+        <script>
+          (function () {
+            var alvo = document.querySelector('[data-pix-qr]');
+            if (!alvo || typeof QRCode === 'undefined') return;
+            new QRCode(alvo, {text: alvo.getAttribute('data-pix-qr'), width: 220, height: 220,
+                              correctLevel: QRCode.CorrectLevel.M});
+          })();
+        </script>
       {% else %}
         <div class="center">
           <svg width="46" height="46" style="color:var(--muted-2)"><use href="#i-raio"></use></svg>

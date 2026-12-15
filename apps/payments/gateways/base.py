@@ -72,6 +72,7 @@ class ResultadoPagamento:
     pix_qrcode: str = ""
     pix_qrcode_imagem: str = ""
     pix_expira_em: Any = None
+    pix_e2e_id: str = ""
     boleto_url: str = ""
     boleto_linha_digitavel: str = ""
     bruto: dict = field(default_factory=dict)

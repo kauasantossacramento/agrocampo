@@ -113,7 +113,7 @@ def checkout(request, numero):
         {
             "pedido": pedido,
             "provedor": provedor,
-            "metodos": provedor.metodos_disponiveis(),
+            "metodos": _metodos(provedor),
             "parcelas": provedor.parcelas_disponiveis(pedido.total),
             "cartoes": request.user.cartoes.filter(ativo=True),
             "pede_cpf": pede_cpf,
@@ -201,7 +201,10 @@ def webhook_cielo(request):
     if not payload.get("PaymentId"):
         return HttpResponse("sem PaymentId", status=400)
 
-    evento = registrar_webhook(request.body, payload, assinatura="")
+    evento = registrar_webhook(
+        request.body, payload, assinatura="",
+        provedor=_provedor_do_driver(ProvedorPagamento.Driver.CIELO),
+    )
     processar_webhook(evento)
     # a Cielo reenvia enquanto não receber 200
     return JsonResponse({"recebido": True, "evento": evento.pk})
@@ -219,7 +222,9 @@ def webhook_pagarme(request):
     consulta que o driver faz em seguida: o aviso diz que algo mudou, a
     API diz o que ficou.
     """
-    provedor = ProvedorPagamento.ativo_padrao()
+    # o cadastro da Pagar.me, mesmo que o padrão da loja já seja outro: Pix
+    # aberto antes da troca de adquirente ainda chega por aqui
+    provedor = _provedor_do_driver(ProvedorPagamento.Driver.PAGARME)
     if not _basic_confere(request, provedor):
         return HttpResponse("não autorizado", status=401)
 
@@ -231,10 +236,66 @@ def webhook_pagarme(request):
     if not payload.get("type"):
         return HttpResponse("sem tipo de evento", status=400)
 
-    evento = registrar_webhook(request.body, payload, assinatura="")
+    evento = registrar_webhook(request.body, payload, assinatura="", provedor=provedor)
     processar_webhook(evento)
     # a Pagar.me reenvia enquanto não receber 2xx
     return JsonResponse({"recebido": True, "evento": evento.pk})
+
+
+def _provedor_do_driver(driver):
+    """O cadastro daquele adquirente; o padrão da loja se não houver um."""
+    return (
+        ProvedorPagamento.objects.filter(driver=driver).order_by("-padrao", "-ativo", "pk").first()
+        or ProvedorPagamento.ativo_padrao()
+    )
+
+
+def _metodos(provedor):
+    """Métodos do adquirente padrão, mais o Pix quando o Santander o recebe."""
+    metodos = provedor.metodos_disponiveis()
+    if Pagamento.Metodo.PIX not in metodos and (
+        ProvedorPagamento.para_pix().driver == ProvedorPagamento.Driver.SANTANDER
+    ):
+        metodos.insert(0, Pagamento.Metodo.PIX)
+    return metodos
+
+
+@csrf_exempt
+@require_POST
+def webhook_santander(request, token):
+    """Aviso do Santander: chegou Pix numa cobrança da loja.
+
+    O padrão do Banco Central não assina o corpo. A porta é protegida pelo
+    código secreto no próprio endereço, e o que conta como pago é a consulta
+    que o driver faz ao banco com as credenciais da loja — nunca o que o
+    aviso afirma.
+    """
+    provedor = ProvedorPagamento.objects.filter(
+        driver=ProvedorPagamento.Driver.SANTANDER
+    ).first()
+    if not provedor or not provedor.santander_webhook_token or not secrets.compare_digest(
+        token, provedor.santander_webhook_token
+    ):
+        return HttpResponse("não autorizado", status=401)
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return HttpResponse("payload inválido", status=400)
+
+    itens = payload.get("pix") if isinstance(payload, dict) else None
+    if not isinstance(itens, list):
+        return HttpResponse("sem pix", status=400)
+
+    eventos = []
+    for item in itens[:50]:
+        if not isinstance(item, dict):
+            continue
+        evento = registrar_webhook(request.body, item, assinatura="", provedor=provedor)
+        processar_webhook(evento)
+        eventos.append(evento.pk)
+    # o banco reenvia enquanto não receber 2xx
+    return JsonResponse({"recebido": True, "eventos": eventos})
 
 
 def _basic_confere(request, provedor) -> bool:

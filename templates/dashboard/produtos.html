@@ -9,7 +9,7 @@
   <form method="get" class="row" style="gap:var(--s-3);flex-wrap:wrap;flex:1">
     <div class="input-icon" style="flex:1;min-width:220px">
       <svg width="17" height="17"><use href="#i-busca"></use></svg>
-      <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou SKU...">
+      <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome, marca ou SKU...">
     </div>
     <button type="submit" class="btn btn--ghost btn--sm">Buscar</button>
   </form>
@@ -32,6 +32,12 @@
 
   <a href="?filtro=lixeira" class="chip {% if na_lixeira %}is-active{% endif %}">
     Lixeira {% if total_lixeira %}<span class="badge badge--gray">{{ total_lixeira }}</span>{% endif %}
+  </a>
+
+  {# ordem do cadastro: o mais novo em cima é o padrão #}
+  <a href="{% if ordem == 'recentes' %}{% com_parametros ordem='-recentes' %}{% else %}{% com_parametros ordem='recentes' %}{% endif %}"
+     class="chip {% if ordem == 'recentes' or ordem == '-recentes' %}is-active{% endif %}" style="margin-left:auto">
+    {% if ordem == '-recentes' %}Mais antigos primeiro ↑{% else %}Mais recentes primeiro ↓{% endif %}
   </a>
 
   {% if tem_recorte %}
@@ -198,6 +204,21 @@
     </tbody>
   </table>
 </div>
+
+{% if pagina.paginator.num_pages > 1 %}
+  <div class="row" style="gap:var(--s-3);justify-content:center;align-items:center;margin-top:var(--s-5);flex-wrap:wrap">
+    {% if pagina.has_previous %}
+      <a class="btn btn--ghost btn--sm" href="{% com_parametros ordem=ordem %}&page={{ pagina.previous_page_number }}">← Anteriores</a>
+    {% endif %}
+    <span class="small muted">
+      Página {{ pagina.number }} de {{ pagina.paginator.num_pages }} ·
+      {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }} produtos
+    </span>
+    {% if pagina.has_next %}
+      <a class="btn btn--ghost btn--sm" href="{% com_parametros ordem=ordem %}&page={{ pagina.next_page_number }}">Próximos →</a>
+    {% endif %}
+  </div>
+{% endif %}
 
 <div class="alert alert--info" style="margin-top:var(--s-5)">
   <svg width="16" height="16"><use href="#i-info"></use></svg>

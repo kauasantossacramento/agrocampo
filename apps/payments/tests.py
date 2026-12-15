@@ -857,3 +857,84 @@ class CieloTests(BaseCheckout):
             dados = self.gateway.interpretar_webhook({"PaymentId": "p-9", "ChangeType": "1"})
         self.assertEqual(dados["referencia_externa"], "p-9")
         self.assertEqual(dados["status"], "")      # fica para reprocessar
+
+
+class CieloProducaoTests(BaseCheckout):
+    """O que faltava para a Cielo cobrar de verdade (15/12/2026)."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.payments.gateways.cielo import CieloGateway
+
+        self.provedor.driver = ProvedorPagamento.Driver.CIELO
+        self.provedor.cielo_merchant_id = "merchant-de-teste"
+        self.provedor.cielo_merchant_key = "chave-de-teste"
+        self.provedor.save()
+        self.usuario.cpf = "529.982.247-25"
+        self.usuario.save()
+        self.gateway = CieloGateway(self.provedor)
+
+    def _enviar(self, metodo, corpo, chamar):
+        from unittest.mock import patch
+
+        class Falsa:
+            status_code = 201
+
+            def json(self):
+                return corpo
+
+        with patch("apps.payments.gateways.cielo.requests.request", return_value=Falsa()) as req:
+            resultado = chamar()
+        return resultado, json.loads(req.call_args.kwargs["data"])
+
+    def test_pix_leva_nome_e_cpf_do_comprador(self):
+        pagamento = Pagamento.objects.create(
+            pedido=self.pedido, provedor=self.provedor,
+            metodo=Pagamento.Metodo.PIX, valor=Decimal("100.00"),
+        )
+        _, enviado = self._enviar("pix", {"Payment": {"Status": 12, "PaymentId": "p1",
+                                                      "QrCodeString": "000201"}},
+                                  lambda: self.gateway.criar_pix(pagamento))
+        self.assertEqual(enviado["Customer"]["Name"], "Maria Silva")
+        self.assertEqual(enviado["Customer"]["Identity"], "52998224725")
+        self.assertEqual(enviado["Customer"]["IdentityType"], "CPF")
+
+    def test_pix_da_cielo_salva_sem_estourar_o_campo_da_imagem(self):
+        """A imagem em base64 tem milhares de caracteres; o campo guarda 500."""
+        from unittest.mock import patch
+
+        class Falsa:
+            status_code = 201
+
+            def json(self):
+                return {"Payment": {"Status": 12, "PaymentId": "p2",
+                                    "QrCodeString": "000201abc", "QrCodeBase64Image": "A" * 6000}}
+
+        with patch("apps.payments.gateways.cielo.requests.request", return_value=Falsa()):
+            pagamento = cobrar_pix(self.pedido)
+        pagamento.refresh_from_db()
+        self.assertEqual(pagamento.status, Pagamento.Status.PENDENTE)
+        self.assertEqual(pagamento.pix_qrcode, "000201abc")
+        self.assertEqual(pagamento.pix_qrcode_imagem, "")
+
+    def test_bandeira_no_vocabulario_da_cielo(self):
+        from apps.payments.gateways.cielo import bandeira_cielo
+
+        self.assertEqual(bandeira_cielo("5555666677778884"), "Master")
+        self.assertEqual(bandeira_cielo("2221000000000009"), "Master")
+        self.assertEqual(bandeira_cielo("4111111111111111"), "Visa")
+        self.assertEqual(bandeira_cielo("4389351234567890"), "Elo")
+        self.assertEqual(bandeira_cielo("6362970000457013"), "Elo")
+        self.assertEqual(bandeira_cielo("6062825624254001"), "Hipercard")
+        self.assertEqual(bandeira_cielo("376449047333005"), "Amex")
+
+    def test_cartao_master_vai_como_master(self):
+        pagamento = Pagamento.objects.create(
+            pedido=self.pedido, provedor=self.provedor,
+            metodo=Pagamento.Metodo.CARTAO, valor=Decimal("100.00"),
+        )
+        _, enviado = self._enviar("cartao", {"Payment": {"Status": 2, "PaymentId": "c1"}},
+                                  lambda: self.gateway.autorizar_cartao(
+                                      pagamento, _cartao(numero="5555666677778884")))
+        self.assertEqual(enviado["Payment"]["CreditCard"]["Brand"], "Master")
+        self.assertEqual(enviado["Payment"]["Amount"], 10000)

@@ -2,6 +2,7 @@
 from .base import DadosCartao, ErroGateway, GatewayBase, ResultadoPagamento
 from .cielo import CieloGateway
 from .pagarme import PagarmeGateway
+from .santander import SantanderGateway
 from .simulado import SimuladoGateway
 from .stone import StoneGateway
 
@@ -9,6 +10,7 @@ DRIVERS = {
     "pagarme": PagarmeGateway,
     "stone": StoneGateway,
     "cielo": CieloGateway,
+    "santander": SantanderGateway,
     "simulado": SimuladoGateway,
 }
 
@@ -28,6 +30,7 @@ def get_gateway(provedor=None):
         ProvedorPagamento.Driver.PAGARME,
         ProvedorPagamento.Driver.STONE,
         ProvedorPagamento.Driver.CIELO,
+        ProvedorPagamento.Driver.SANTANDER,
     }
     if driver in de_verdade and not provedor.credenciais_completas:
         # escolher o adquirente sem preencher a credencial é meio caminho:
@@ -39,6 +42,7 @@ def get_gateway(provedor=None):
 __all__ = [
     "CieloGateway",
     "PagarmeGateway",
+    "SantanderGateway",
     "DadosCartao",
     "ErroGateway",
     "GatewayBase",

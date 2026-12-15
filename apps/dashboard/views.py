@@ -325,6 +325,10 @@ def repor_estoque(request, produto_id):
 
 
 ORDENS_PRODUTO = {
+    # padrão: o que acabou de ser cadastrado aparece em cima. Em ordem
+    # alfabética o produto novo caía no meio da lista e a loja achava que
+    # o cadastro tinha se perdido (relato de 09/12/2026)
+    "recentes": ["-criado_em", "-pk"],
     "nome": ["nome"],
     "categoria": ["categoria__nome", "nome"],
     "preco": ["preco", "nome"],
@@ -352,7 +356,17 @@ def produtos(request):
     qs = qs.na_lixeira() if na_lixeira else qs.na_loja()
 
     if busca:
-        qs = qs.filter(Q(nome__icontains=busca) | Q(sku__icontains=busca))
+        # sem acento e no singular, como na loja: "racao" acha "Ração".
+        # Cada palavra precisa aparecer (nome, SKU, palavras-chave ou marca)
+        from apps.catalog.models import normalizar_busca
+
+        for palavra in normalizar_busca(busca).split():
+            qs = qs.filter(
+                Q(busca_normalizada__icontains=palavra)
+                | Q(sku__icontains=palavra)
+                | Q(marca__nome__icontains=palavra)
+            )
+        qs = qs.distinct()
     if filtro == "sem-imagem":
         qs = qs.filter(imagens__isnull=True)
     elif filtro == "despublicados":
@@ -373,20 +387,27 @@ def produtos(request):
     if recorte["linha"]:
         qs = qs.filter(linha__slug=recorte["linha"])
 
-    ordem = request.GET.get("ordem", "nome")
+    ordem = request.GET.get("ordem", "recentes")
     if ordem.lstrip("-") not in ORDENS_PRODUTO:
-        ordem = "nome"
+        ordem = "recentes"
     campos = ORDENS_PRODUTO[ordem.lstrip("-")]
     if ordem.startswith("-"):
         campos = [f"-{c}" if not c.startswith("-") else c[1:] for c in campos]
+
+    from django.core.paginator import Paginator
+
+    pagina = Paginator(qs.order_by(*campos), 100).get_page(request.GET.get("page"))
 
     return render(
         request,
         "dashboard/produtos.html",
         {
             "secao": "produtos",
-            "produtos": qs.order_by(*campos)[:300],
-            "total": qs.count(),
+            # em páginas: o corte fixo em 300 escondia, sem aviso, tudo o que
+            # passasse disso
+            "produtos": pagina,
+            "pagina": pagina,
+            "total": pagina.paginator.count,
             "busca": busca,
             "filtro": filtro,
             "ordem": ordem,
@@ -542,6 +563,7 @@ def configuracoes(request):
 
     config = SiteConfig.load()
     provedor = ProvedorPagamento.ativo_padrao()
+    santander = ProvedorPagamento.santander()
     return render(
         request,
         "dashboard/configuracoes.html",
@@ -569,6 +591,11 @@ def configuracoes(request):
             # erra o domínio quando a loja troca de endereço
             "url_webhook_cielo": _endereco_publico(reverse("payments:webhook_cielo")),
             "url_webhook_pagarme": _endereco_publico(reverse("payments:webhook_pagarme")),
+            "santander": santander,
+            "form_santander": formularios.SantanderPixForm(instance=santander),
+            "url_webhook_santander": _endereco_publico(
+                reverse("payments:webhook_santander", args=[santander.santander_webhook_token])
+            ),
             "provedores": ProvedorPagamento.objects.all(),
             "provedor": provedor,
             "metricas": _metricas(),
@@ -808,6 +835,89 @@ def salvar_provedor(request, provedor_id):
             messages.error(request, f"{prefixo}{' '.join(erros)}")
 
     return redirect(f"{reverse('dashboard:configuracoes')}?aba=pagamentos")
+
+
+@operador_requerido
+@require_POST
+def salvar_santander(request):
+    """Pix pelo Santander: credenciais, certificado e chave Pix."""
+    from .forms import SantanderPixForm
+
+    form = SantanderPixForm(request.POST, instance=ProvedorPagamento.santander())
+    if form.is_valid():
+        provedor = form.save()
+        if provedor.ativo:
+            messages.success(
+                request,
+                "Santander salvo. Use “Testar conexão” para conferir com o banco "
+                "antes de vender.",
+            )
+        else:
+            messages.success(request, "Santander salvo, ainda desligado. O Pix segue pelo provedor atual.")
+    else:
+        for campo, erros in form.errors.items():
+            prefixo = "" if campo == "__all__" else f"{form.fields[campo].label}: "
+            messages.error(request, f"{prefixo}{' '.join(erros)}")
+    return redirect(f"{reverse('dashboard:configuracoes')}?aba=pagamentos#santander")
+
+
+@operador_requerido
+@require_POST
+def testar_santander(request):
+    """Pede um token ao banco e cadastra o endereço de aviso do Pix."""
+    from apps.payments.gateways import ErroGateway, SantanderGateway
+
+    from .forms import SantanderPixForm
+
+    destino = f"{reverse('dashboard:configuracoes')}?aba=pagamentos#santander"
+    # o botão fica dentro do formulário: testa o que está na tela, já salvo
+    form = SantanderPixForm(request.POST, instance=ProvedorPagamento.santander())
+    if not form.is_valid():
+        for campo, erros in form.errors.items():
+            prefixo = "" if campo == "__all__" else f"{form.fields[campo].label}: "
+            messages.error(request, f"{prefixo}{' '.join(erros)}")
+        return redirect(destino)
+    provedor = form.save()
+    if provedor.santander_faltando:
+        messages.error(
+            request, "Falta preencher: " + ", ".join(provedor.santander_faltando) + "."
+        )
+        return redirect(destino)
+
+    gateway = SantanderGateway(provedor)
+    try:
+        gateway.testar_conexao()
+    except ErroGateway as exc:
+        # só os motivos que o lojista consegue resolver aparecem; o resto
+        # (falha de rede, resposta estranha) vira um "tente de novo"
+        motivo = exc.mensagem if exc.codigo in {"certificado", "credenciais"} else (
+            "O banco não respondeu agora. Tente de novo em alguns minutos."
+        )
+        messages.error(request, f"A conexão com o Santander não funcionou. {motivo}")
+        return redirect(destino)
+
+    url = _endereco_publico(
+        reverse("payments:webhook_santander", args=[provedor.santander_webhook_token])
+    )
+    try:
+        resultado = gateway.cadastrar_webhook(url)
+    except ErroGateway:
+        resultado = None
+    if resultado and resultado.sucesso:
+        provedor.santander_webhook_cadastrado_em = timezone.now()
+        provedor.save(update_fields=["santander_webhook_cadastrado_em"])
+        messages.success(
+            request,
+            "Conexão com o Santander funcionando e aviso de pagamento cadastrado no banco.",
+        )
+    else:
+        messages.warning(
+            request,
+            "Conexão com o Santander funcionando, mas o banco não aceitou o endereço "
+            "de aviso de pagamento. Os Pix ainda são confirmados enquanto o cliente "
+            "está na tela de pagamento; peça ao Santander a liberação do aviso (webhook).",
+        )
+    return redirect(destino)
 
 
 # ═══════════════════════════════════ conteúdo da loja (telas nativas)

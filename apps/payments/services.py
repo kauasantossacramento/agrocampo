@@ -131,7 +131,9 @@ def cobrar_pix(pedido) -> Pagamento:
     enganosa.
     """
     pedido.aplicar_desconto_pix()
-    provedor = ProvedorPagamento.ativo_padrao()
+    # o Pix pode sair por outro banco (Santander) enquanto o cartão segue
+    # no adquirente padrão
+    provedor = ProvedorPagamento.para_pix()
     pagamento = _novo_pagamento(pedido, Pagamento.Metodo.PIX, provedor)
     gateway = get_gateway(provedor)
     try:
@@ -419,9 +421,9 @@ def _executar_estorno(estorno: Estorno) -> Estorno:
 
 
 # --------------------------------------------------------------------- webhooks
-def registrar_webhook(corpo: bytes, payload: dict, assinatura: str) -> EventoWebhook:
+def registrar_webhook(corpo: bytes, payload: dict, assinatura: str, provedor=None) -> EventoWebhook:
     """Persiste o evento cru antes de qualquer processamento."""
-    provedor = ProvedorPagamento.ativo_padrao()
+    provedor = provedor or ProvedorPagamento.ativo_padrao()
     gateway = get_gateway(provedor)
     valida = gateway.validar_webhook(corpo, assinatura)
     dados = gateway.interpretar_webhook(payload)
@@ -488,5 +490,8 @@ def sincronizar(pagamento: Pagamento) -> Pagamento:
         return pagamento
     if resultado.status == Pagamento.Status.PAGO and not pagamento.liquidado:
         pagamento.marcar_pago(resultado.referencia_externa)
+        if resultado.pix_e2e_id and not pagamento.pix_e2e_id:
+            pagamento.pix_e2e_id = resultado.pix_e2e_id
+            pagamento.save(update_fields=["pix_e2e_id"])
         _confirmar_pedido(pagamento.pedido, pagamento)
     return pagamento

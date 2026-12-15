@@ -320,8 +320,11 @@ def catalogo(request, categoria=None, marca=None, especie=None):
 
     # Quem buscou "ração" espera ver ração no topo, não um acessório que caiu
     # ali porque a linha dele se chama assim. A ordem na relevância é:
-    # destaque escolhido pelo lojista, depois o que bate no nome do produto,
-    # depois o resto. Com ordenação pedida pelo cliente (menor preço, mais
+    # a prioridade do produto (o número que o lojista põe no cadastro), depois
+    # o destaque da busca, depois o que bate no nome do produto, depois o
+    # resto. A prioridade vinha depois do destaque, e um produto novo com
+    # prioridade 10 ficava atrás de toda a marca destacada (relato de
+    # 09/12/2026); o cadastro promete "quanto maior, mais na frente". Com ordenação pedida pelo cliente (menor preço, mais
     # vendidos) nada disso vale: furar a fila que ele escolheu seria enganá-lo.
     if busca and ordem == "relevancia":
         from django.db.models import Case, IntegerField, Value, When
@@ -335,7 +338,7 @@ def catalogo(request, categoria=None, marca=None, especie=None):
                 When(_condicao_no_nome(busca), then=Value(0)),
                 default=Value(1), output_field=IntegerField(),
             ),
-        ).order_by("_destaque", "-prioridade_busca", "_no_nome", *ORDENACOES["relevancia"])
+        ).order_by("-prioridade_busca", "_destaque", "_no_nome", *ORDENACOES["relevancia"])
 
     paginator = Paginator(produtos, 24)
     pagina = paginator.get_page(request.GET.get("pagina"))
@@ -562,7 +565,7 @@ def sugestoes(request):
         )
         .select_related("marca")
         .prefetch_related("imagens")
-        .order_by("_destaque", "-prioridade_busca", "_no_nome", "-vendas", "nome")[:6]
+        .order_by("-prioridade_busca", "_destaque", "_no_nome", "-vendas", "nome")[:6]
     )
     itens = []
     for p in produtos:

@@ -461,6 +461,20 @@ class DestaqueDaBuscaTests(TestCase):
         achados = self._buscar("ração para cachorro", ordem="menor-preco")
         self.assertEqual(achados[0], "Ração Comum para Cães")
 
+    def test_prioridade_do_produto_passa_na_frente_do_destaque(self):
+        """Relato de 09/12/2026: produto novo com prioridade ficava atrás da marca destacada."""
+        self.DestaqueBusca.objects.create(termos="cachorro", marca=self.special)
+        self.comum.prioridade_busca = 10
+        self.comum.save()
+        self.assertEqual(self._buscar("ração para cachorro")[0], "Ração Comum para Cães")
+
+    def test_destaque_desempata_a_mesma_prioridade(self):
+        self.DestaqueBusca.objects.create(termos="cachorro", marca=self.special)
+        for p in (self.comum, self.destacado):
+            p.prioridade_busca = 10
+            p.save()
+        self.assertEqual(self._buscar("ração para cachorro")[0], "Ração Special Care Cães Adultos")
+
     def test_destaque_por_produto_escolhido(self):
         destaque = self.DestaqueBusca.objects.create(termos="cachorro")
         destaque.produtos.add(self.destacado)
@@ -700,3 +714,67 @@ class BuscaPorQualquerJeitoTests(TestCase):
         self.assertNotIn("Q-1", self._achados("totó"))
         SinonimoBusca.objects.create(termos="cão, totó")
         self.assertIn("Q-1", self._achados("totó"))
+
+
+class ListaDoPainelTests(TestCase):
+    """Relato de 09/12/2026: produto cadastrado "sumia" da lista do painel."""
+
+    def setUp(self):
+        from datetime import timedelta
+        from decimal import Decimal
+
+        from django.contrib.auth import get_user_model
+        from django.utils import timezone
+
+        from apps.catalog.models import Categoria, Marca, Produto
+
+        User = get_user_model()
+        self.lojista = User.objects.create_user(
+            email="loja@agro.com", password="senha-forte-123", papel=User.Papel.LOJISTA,
+        )
+        self.client.force_login(self.lojista)
+        categoria = Categoria.objects.create(nome="Ração")
+        self.dog_choni = Marca.objects.create(nome="Dog Choni")
+        agora = timezone.now()
+        self.antigo = Produto.objects.create(
+            sku="L-1", nome="Areia Antiga", categoria=categoria, preco=Decimal("10"),
+        )
+        Produto.objects.filter(pk=self.antigo.pk).update(criado_em=agora - timedelta(days=30))
+        self.novo = Produto.objects.create(
+            sku="L-2", nome="Ração Zzz Nova", categoria=categoria, preco=Decimal("10"),
+            marca=self.dog_choni,
+        )
+        self.Produto, self.categoria = Produto, categoria
+
+    def _nomes(self, **params):
+        import re
+
+        html = self.client.get("/painel/produtos/", params).content.decode()
+        return [n for n in ("Areia Antiga", "Ração Zzz Nova") if n in html], html
+
+    def test_produto_novo_aparece_em_cima(self):
+        _, html = self._nomes()
+        self.assertLess(html.index("Ração Zzz Nova"), html.index("Areia Antiga"))
+
+    def test_ordem_por_nome_continua_disponivel(self):
+        _, html = self._nomes(ordem="nome")
+        self.assertLess(html.index("Areia Antiga"), html.index("Ração Zzz Nova"))
+
+    def test_busca_sem_acento_e_pela_marca(self):
+        achados, _ = self._nomes(q="racao")
+        self.assertEqual(achados, ["Ração Zzz Nova"])
+        achados, _ = self._nomes(q="dog choni")
+        self.assertEqual(achados, ["Ração Zzz Nova"])
+
+    def test_mais_de_300_produtos_nao_somem(self):
+        from decimal import Decimal
+
+        self.Produto.objects.bulk_create([
+            self.Produto(sku=f"B-{i}", slug=f"b-{i}", nome=f"Item {i:03d}",
+                         categoria=self.categoria, preco=Decimal("1"))
+            for i in range(320)
+        ])
+        resposta = self.client.get("/painel/produtos/", {"ordem": "nome", "page": 4})
+        html = resposta.content.decode()
+        self.assertIn("Página 4 de 4", html)
+        self.assertIn("Ração Zzz Nova", html)

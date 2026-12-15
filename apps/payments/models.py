@@ -10,6 +10,7 @@ O desenho separa três camadas:
 3. `TransacaoPagamento` / `EventoWebhook` — o rastro bruto de tudo que foi
    trocado com a Stone, para auditoria e conciliação.
 """
+import secrets
 from decimal import Decimal
 
 from django.db import models
@@ -34,6 +35,9 @@ class ProvedorPagamento(TimeStampedModel):
         PAGARME = "pagarme", "Pagar.me (API v5)"
         STONE = "stone", "Stone (API própria)"
         CIELO = "cielo", "Cielo (API e-Commerce 3.0)"
+        # Só Pix: o Santander não passa cartão por aqui. Fica num provedor
+        # à parte, ao lado do adquirente padrão, e só recebe os Pix.
+        SANTANDER = "santander", "Santander (Pix · API do Banco Central)"
         SIMULADO = "simulado", "Simulado (desenvolvimento)"
 
     class Ambiente(models.TextChoices):
@@ -160,6 +164,55 @@ class ProvedorPagamento(TimeStampedModel):
         help_text="Mesma URL para teste e produção — quem separa é a chave.",
     )
 
+    # ------------------------------------------------------------------
+    # PIX PELO SANTANDER — API Pix no padrão do Banco Central
+    # Autentica por OAuth (client_id + client_secret) e, além disso, por
+    # certificado digital (mTLS): sem o certificado da empresa o banco nem
+    # abre a conexão. O certificado e a chave ficam aqui, no banco, nunca no
+    # repositório.
+    # ------------------------------------------------------------------
+    santander_client_id = models.CharField(
+        "Santander · Client ID", max_length=200, blank=True,
+        help_text="Gerado no Portal do Desenvolvedor Santander, na aplicação do Pix.",
+    )
+    santander_client_secret = models.CharField(
+        "Santander · Client Secret", max_length=300, blank=True,
+        help_text="Segredo da aplicação. Nunca aparece no site.",
+    )
+    santander_certificado = models.TextField(
+        "Santander · Certificado (PEM)", blank=True,
+        help_text="Certificado digital da empresa, em texto (-----BEGIN CERTIFICATE-----).",
+    )
+    santander_chave_privada = models.TextField(
+        "Santander · Chave privada do certificado (PEM)", blank=True,
+        help_text="Chave do certificado em texto (arquivo .pem), sem senha.",
+    )
+    santander_pix_chave = models.CharField(
+        "Santander · Chave Pix", max_length=120, blank=True,
+        help_text="Chave Pix cadastrada na conta Santander da loja (CNPJ, e-mail, telefone ou aleatória).",
+    )
+    santander_token_url_sandbox = models.URLField(
+        "Santander · URL do token (homologação)", max_length=300, blank=True,
+        default="https://trust-pix-h.santander.com.br/oauth/token?grant_type=client_credentials",
+    )
+    santander_token_url_producao = models.URLField(
+        "Santander · URL do token (produção)", max_length=300, blank=True,
+        default="https://trust-pix.santander.com.br/oauth/token?grant_type=client_credentials",
+    )
+    santander_base_url_sandbox = models.URLField(
+        "Santander · URL da API Pix (homologação)", max_length=300, blank=True,
+        default="https://trust-pix-h.santander.com.br/api/v1",
+    )
+    santander_base_url_producao = models.URLField(
+        "Santander · URL da API Pix (produção)", max_length=300, blank=True,
+        default="https://trust-pix.santander.com.br/api/v1",
+    )
+    santander_webhook_token = models.CharField(
+        "Santander · código do endereço de aviso", max_length=64, blank=True,
+        help_text="Parte secreta do endereço que o banco chama ao receber um Pix.",
+    )
+    santander_webhook_cadastrado_em = models.DateTimeField(null=True, blank=True)
+
     # cache do token OAuth — preenchido pelo driver, não editar à mão
     access_token = models.TextField(blank=True, editable=False)
     access_token_expira_em = models.DateTimeField(null=True, blank=True, editable=False)
@@ -197,6 +250,13 @@ class ProvedorPagamento(TimeStampedModel):
         return f"{self.nome} ({self.get_ambiente_display()})"
 
     def save(self, *args, **kwargs):
+        # o endereço de aviso do Santander leva um código secreto: sem ele,
+        # qualquer um que adivinhasse a URL poderia bater na porta
+        if self.driver == self.Driver.SANTANDER:
+            if not self.santander_webhook_token:
+                self.santander_webhook_token = secrets.token_urlsafe(24)
+            # só Pix: não pode virar o provedor do checkout inteiro
+            self.padrao = False
         super().save(*args, **kwargs)
         if self.padrao:
             ProvedorPagamento.objects.exclude(pk=self.pk).update(padrao=False)
@@ -207,12 +267,60 @@ class ProvedorPagamento(TimeStampedModel):
         provedor = cls.objects.filter(ativo=True, padrao=True).first()
         if provedor:
             return provedor
-        provedor = cls.objects.filter(ativo=True).first()
+        # o Santander só recebe Pix: nunca pode virar o caixa do cartão
+        provedor = cls.objects.filter(ativo=True).exclude(driver=cls.Driver.SANTANDER).first()
         if provedor:
             return provedor
         return cls.objects.create(
             nome="Stone", driver=cls.Driver.SIMULADO, padrao=True, ativo=True
         )
+
+    @classmethod
+    def santander(cls):
+        """O provedor do Pix pelo Santander. Criado desligado na 1ª vez."""
+        provedor = cls.objects.filter(driver=cls.Driver.SANTANDER).first()
+        if provedor:
+            return provedor
+        return cls.objects.create(
+            nome="Santander (Pix)", driver=cls.Driver.SANTANDER, ativo=False,
+            padrao=False, aceita_cartao=False, aceita_pix=True, aceita_boleto=False,
+        )
+
+    @classmethod
+    def para_pix(cls):
+        """Quem gera o Pix: o Santander quando ligado e completo; senão o padrão."""
+        santander = cls.objects.filter(driver=cls.Driver.SANTANDER, ativo=True).first()
+        if santander and santander.credenciais_completas:
+            return santander
+        return cls.ativo_padrao()
+
+    @property
+    def santander_base_url(self):
+        return (
+            self.santander_base_url_producao
+            if self.ambiente == self.Ambiente.PRODUCAO
+            else self.santander_base_url_sandbox
+        ).rstrip("/")
+
+    @property
+    def santander_token_url(self):
+        return (
+            self.santander_token_url_producao
+            if self.ambiente == self.Ambiente.PRODUCAO
+            else self.santander_token_url_sandbox
+        )
+
+    @property
+    def santander_faltando(self):
+        """O que ainda falta para o Pix do Santander funcionar (rótulos simples)."""
+        campos = (
+            ("santander_client_id", "Client ID"),
+            ("santander_client_secret", "Client Secret"),
+            ("santander_certificado", "certificado digital"),
+            ("santander_chave_privada", "chave do certificado"),
+            ("santander_pix_chave", "chave Pix"),
+        )
+        return [rotulo for campo, rotulo in campos if not (getattr(self, campo) or "").strip()]
 
     @property
     def base_url(self):
@@ -270,6 +378,8 @@ class ProvedorPagamento(TimeStampedModel):
             return bool(self.pagarme_secret_key)
         if self.driver == self.Driver.CIELO:
             return bool(self.cielo_merchant_id and self.cielo_merchant_key)
+        if self.driver == self.Driver.SANTANDER:
+            return not self.santander_faltando
         return bool(self.stone_api_key and self.stone_merchant_id)
 
     @property
