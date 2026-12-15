@@ -606,3 +606,10 @@ Pix; boleto segue desligado. Nenhum webhook recebido até a virada — o
 primeiro chega com a primeira venda.
 
 Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
+
+## 15/12/2026 — Cielo em produção (commit ee2b54a)
+
+- Backup: `backups/antes-cielo-20261215-1757.sql.gz`. Migrações: `catalog.0025`, `payments.0005`.
+- Novo `ProvedorPagamento` "Cielo" (produção, padrão), com as chaves do lojista gravadas só no banco. O cadastro antigo ("Pagar.me", pk 1) estava em **driver simulado** e ficou como não-padrão.
+- Teste: consulta OK. Pix de R$ 1,00 gerado (status 12, Pix habilitado). Pix não pago não aceita cancelamento (309) e apenas expira.
+- Pendente: URL de notificação na Cielo (`/pagamentos/webhook/cielo/`) e primeira compra real com cartão.
