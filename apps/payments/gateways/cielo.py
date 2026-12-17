@@ -196,7 +196,7 @@ class CieloGateway(GatewayBase):
             or (getattr(usuario, "get_full_name", lambda: "")() or "").strip()
         )
         dados = {"Name": (nome or "Cliente AgroCampo")[:255]}
-        email = getattr(pedido, "email_cliente", "") or getattr(usuario, "email", "")
+        email = getattr(pedido, "email_cliente", "") or getattr(usuario, "email_de_verdade", "")
         if email:
             dados["Email"] = email
         documento = "".join(c for c in (getattr(usuario, "cpf", "") or "") if c.isdigit())
@@ -226,9 +226,10 @@ class CieloGateway(GatewayBase):
                     "ExpirationDate": f"{cartao.validade_mes:02d}/{cartao.validade_ano}",
                     "SecurityCode": cartao.cvv,
                     "Brand": bandeira_cielo(cartao.numero),
-                    # guarda o cartão na Cielo e devolve um token: é ele que
-                    # permite a cobrança automática da assinatura
-                    "SaveCard": True,
+                    # a venda nunca guarda o cartão: quando o cliente pede
+                    # (ou a assinatura exige), a tokenização é uma chamada à
+                    # parte (`tokenizar_cartao`), só com o consentimento dele
+                    "SaveCard": False,
                 },
             },
         }

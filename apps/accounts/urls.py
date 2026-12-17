@@ -7,6 +7,7 @@ app_name = "accounts"
 urlpatterns = [
     path("entrar/", views.entrar, name="entrar"),
     path("cadastrar/", views.cadastrar, name="cadastrar"),
+    path("compra-rapida/", views.compra_rapida, name="compra_rapida"),
     path("sair/", views.sair, name="sair"),
     path("perfil/", views.perfil, name="perfil"),
     path("enderecos/", views.enderecos, name="enderecos"),

@@ -57,6 +57,11 @@ class User(AbstractUser):
     data_nascimento = models.DateField(null=True, blank=True)
     papel = models.CharField(max_length=20, choices=Papel.choices, default=Papel.CLIENTE)
     aceita_marketing = models.BooleanField("aceita receber ofertas", default=True)
+    convidado = models.BooleanField(
+        "compra rápida (sem cadastro)", default=False,
+        help_text="Conta criada pela compra rápida: sem senha, sem e-mail de verdade. "
+                  "O cliente volta pelo aparelho em que comprou ou pelo código do pedido.",
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
@@ -82,7 +87,14 @@ class User(AbstractUser):
 
     @property
     def primeiro_nome(self):
+        if self.convidado:
+            return self.first_name or "cliente"
         return self.first_name or self.email.split("@")[0]
+
+    @property
+    def email_de_verdade(self) -> str:
+        """O e-mail para mandar mensagem — vazio na conta da compra rápida."""
+        return "" if self.convidado else (self.email or "")
 
     @property
     def e_operador(self):

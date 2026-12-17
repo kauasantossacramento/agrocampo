@@ -262,6 +262,15 @@ def checkout(request):
 
     provedor = ProvedorPagamento.ativo_padrao()
 
+    # assinatura cobra o cartão todo mês: precisa de cadastro, não de compra rápida
+    if request.user.convidado and carrinho.tem_recorrencia:
+        messages.error(
+            request,
+            "Assinatura precisa de cadastro. Crie sua conta para assinar — seu "
+            "carrinho vai junto — ou troque o item para compra avulsa.",
+        )
+        return redirect("cart:detalhe")
+
     if request.method == "POST":
         endereco_id = request.POST.get("endereco")
         endereco = request.user.enderecos.filter(pk=endereco_id).first()

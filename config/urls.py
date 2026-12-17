@@ -1,7 +1,11 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap as sitemap_view
 from django.urls import include, path
+from django.views.decorators.cache import cache_page
+
+from apps.core import seo
 
 # O admin do Django é ferramenta do desenvolvedor: caminho próprio (configurável
 # por DJANGO_ADMIN_PATH) e só para usuários com a marca `desenvolvedor`. O
@@ -14,6 +18,9 @@ def _so_desenvolvedor(request):
 admin.site.has_permission = _so_desenvolvedor
 
 urlpatterns = [
+    path("robots.txt", seo.robots_txt, name="robots_txt"),
+    path("sitemap.xml", cache_page(60 * 60)(sitemap_view), {"sitemaps": seo.SITEMAPS},
+         name="django.contrib.sitemaps.views.sitemap"),
     path(settings.ADMIN_PATH, admin.site.urls),
     path("conta/", include("apps.accounts.urls")),
     path("carrinho/", include("apps.cart.urls")),

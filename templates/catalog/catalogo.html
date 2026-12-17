@@ -1,7 +1,15 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}{{ titulo }} — {{ site.nome_loja }}{% endblock %}
+{% block title %}{{ titulo }}{% if pagina.number > 1 %} — página {{ pagina.number }}{% endif %} — {{ site.nome_loja }}{% endblock %}
+{% block description %}{% if secao.descricao %}{{ secao.descricao|striptags|truncatechars:160 }}{% else %}{{ titulo }} na {{ site.nome_loja }}: {{ total }} produto{{ total|pluralize }} para comprar online, com entrega na região e pagamento por Pix ou cartão.{% endif %}{% endblock %}
+{% block og %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ titulo }} — {{ site.nome_loja }}">
+  <meta property="og:description" content="{{ titulo }} na {{ site.nome_loja }}: {{ total }} produto{{ total|pluralize }} com entrega na região.">
+  {% with primeira=produtos.0.imagem_principal %}{% if primeira %}<meta property="og:image" content="https://{{ seo_host }}{{ primeira.imagem.url }}">{% elif site.logo %}<meta property="og:image" content="https://{{ seo_host }}{{ site.logo.url }}">{% endif %}{% endwith %}
+{% endblock %}
+{% block jsonld %}{% load seo_tags %}{% if secao %}{% url 'catalog:catalogo' as url_catalogo %}{% seo_trilha "Início" "/" "Catálogo" url_catalogo secao.nome secao.get_absolute_url %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="wrap section">

@@ -353,6 +353,8 @@ def catalogo(request, categoria=None, marca=None, especie=None):
         {
             "mostrar_assistente": True,
             "titulo": titulo,
+            # a categoria/marca/espécie da página: descrição e trilha para o Google
+            "secao": categoria or marca or especie,
             "pagina": pagina,
             "produtos": pagina.object_list,
             "total": paginator.count,

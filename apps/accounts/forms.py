@@ -141,3 +141,37 @@ class EnderecoForm(forms.ModelForm):
             dados["cidade"] = cidade.nome
             dados["uf"] = cidade.uf
         return dados
+
+
+class CompraRapidaForm(EnderecoForm):
+    """Compra sem cadastro: quem recebe, um WhatsApp e o endereço — só isso.
+
+    O nome vira o destinatário; o CPF, quando o meio de pagamento exigir, é
+    pedido na tela de pagamento, como para qualquer cliente.
+    """
+
+    nome = forms.CharField(label="Seu nome", max_length=120, widget=forms.TextInput(
+        attrs={"autocomplete": "name", "placeholder": "Nome de quem vai receber"}))
+    telefone = forms.CharField(
+        label="WhatsApp", max_length=20,
+        help_text="É com ele e com o código do pedido que você acompanha a compra.",
+        widget=forms.TextInput(attrs={
+            "placeholder": "(75) 99999-9999", "inputmode": "tel",
+            "data-mask": "telefone", "autocomplete": "tel",
+        }),
+    )
+    lembrar = forms.BooleanField(
+        label="Lembrar meu endereço neste aparelho", required=False, initial=True,
+    )
+
+    class Meta(EnderecoForm.Meta):
+        exclude = ("usuario", "apelido", "destinatario", "padrao")
+
+    field_order = ["nome", "telefone"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for nome in ("nome", "telefone"):
+            self.fields[nome].widget.attrs.setdefault("class", CLASSE_INPUT)
+
+    clean_telefone = CadastroForm.clean_telefone

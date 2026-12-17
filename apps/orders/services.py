@@ -48,7 +48,8 @@ def criar_pedido_do_carrinho(carrinho, usuario, endereco=None, observacoes="") -
         usuario=usuario,
         status=Pedido.Status.AGUARDANDO_PAGAMENTO,
         nome_cliente=usuario.get_full_name() or usuario.primeiro_nome,
-        email_cliente=usuario.email,
+        # a conta da compra rápida tem e-mail fictício: no pedido, fica vazio
+        email_cliente=getattr(usuario, "email_de_verdade", usuario.email),
         telefone_cliente=usuario.telefone,
         endereco_entrega=endereco,
         endereco_texto=endereco.linha_unica if endereco else "",

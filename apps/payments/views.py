@@ -91,8 +91,10 @@ def checkout(request, numero):
                     "cpf_titular": request.POST.get("cartao_cpf", ""),
                 },
                 parcelas=int(request.POST.get("parcelas", 1)),
-                salvar_cartao=request.POST.get("salvar_cartao") == "1"
-                or pedido.tem_recorrencia,
+                # compra rápida nunca guarda cartão, nem se o POST pedir
+                salvar_cartao=not request.user.convidado and (
+                    request.POST.get("salvar_cartao") == "1" or pedido.tem_recorrencia
+                ),
             )
             if pagamento.status in {Pagamento.Status.PAGO, Pagamento.Status.AUTORIZADO}:
                 return redirect(pedido.get_absolute_url())
@@ -115,7 +117,7 @@ def checkout(request, numero):
             "provedor": provedor,
             "metodos": _metodos(provedor),
             "parcelas": provedor.parcelas_disponiveis(pedido.total),
-            "cartoes": request.user.cartoes.filter(ativo=True),
+            "cartoes": request.user.cartoes.filter(ativo=True) if not request.user.convidado else [],
             "pede_cpf": pede_cpf,
         },
     )

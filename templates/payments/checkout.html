@@ -106,10 +106,14 @@
                 </select>
               </div>
 
-              {% if pedido.tem_recorrencia %}
+              {% if user.convidado %}
+                <p class="xs muted" style="margin-top:var(--s-4)">
+                  Compra rápida: os dados do cartão são usados só neste pagamento e não ficam guardados.
+                </p>
+              {% elif pedido.tem_recorrencia %}
                 <div class="alert alert--info" style="margin-top:var(--s-4)">
                   <svg width="16" height="16"><use href="#i-refresh"></use></svg>
-                  <span>Este pedido tem itens de assinatura. O cartão será salvo com segurança na Stone (tokenizado) para as próximas cobranças — os dados completos nunca ficam na nossa loja.</span>
+                  <span>Este pedido tem itens de assinatura. O cartão será guardado com segurança na {{ provedor.nome }} (tokenizado) para as próximas cobranças — os dados completos nunca ficam na nossa loja.</span>
                 </div>
               {% else %}
                 <label class="switch-row" style="margin-top:var(--s-4)">

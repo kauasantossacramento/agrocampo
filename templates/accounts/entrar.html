@@ -18,9 +18,10 @@
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ destino }}">
       <div class="field">
-        <label for="id_username">E-mail</label>
-        <input type="email" name="username" id="id_username" class="campo"
-               placeholder="seu@email.com.br" required autofocus autocomplete="email">
+        <label for="id_username">E-mail ou CPF</label>
+        <input type="text" name="username" id="id_username" class="campo"
+               placeholder="seu@email.com.br ou 000.000.000-00" required autofocus
+               autocomplete="username" autocapitalize="none" spellcheck="false">
       </div>
       <div class="field">
         <label for="id_password">Senha</label>

@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Acompanhar pedido — {{ site.nome_loja }}{% endblock %}
+{% block description %}Acompanhe sua compra na {{ site.nome_loja }} com o código do pedido e o seu WhatsApp.{% endblock %}
+{% block robots %}noindex, follow{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="card card--pad auth__card anim-fade-up">
+    <h1 style="font-size:var(--fs-xl)">Acompanhar pedido</h1>
+    <p class="small muted" style="margin-top:var(--s-2)">
+      Comprou sem cadastro? Digite o código da compra e o WhatsApp que você informou.
+    </p>
+    <span class="rule" style="margin-block:var(--s-4)"></span>
+
+    {% if resultado %}
+      <div class="alert alert--info" style="margin-bottom:var(--s-4)">
+        <span>
+          Pedido <strong>{{ resultado.numero }}</strong>: {{ resultado.get_status_display }}.
+          Para ver os detalhes, entre na conta em que ele foi feito.
+        </span>
+      </div>
+      <a class="btn btn--primary btn--block" href="{% url 'accounts:entrar' %}?acao=entrar&next={{ resultado.get_absolute_url|urlencode }}">Entrar na conta</a>
+    {% else %}
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <div class="field">
+          <label for="id_codigo">Código do pedido</label>
+          <input type="text" name="codigo" id="id_codigo" class="campo" value="{{ codigo }}"
+                 placeholder="PED-26123456" required autocapitalize="characters" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="id_telefone">WhatsApp</label>
+          <input type="text" name="telefone" id="id_telefone" class="campo" value="{{ telefone }}"
+                 placeholder="(75) 99999-9999" data-mask="telefone" inputmode="tel" autocomplete="tel" required>
+        </div>
+        <button type="submit" class="btn btn--primary btn--block btn--lg">Ver meu pedido</button>
+      </form>
+    {% endif %}
+
+    <p class="small center muted" style="margin-top:var(--s-5)">
+      Tem cadastro? <a href="{% url 'orders:lista' %}" class="strong" style="color:var(--red)">Veja seus pedidos</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

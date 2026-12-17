@@ -33,13 +33,14 @@ def notificar(
         link=link,
         pedido=pedido,
     )
-    if email and destinatario and destinatario.email:
+    endereco_email = getattr(destinatario, "email_de_verdade", "") if destinatario else ""
+    if email and endereco_email:
         try:
             send_mail(
                 subject=f"[AgroCampo] {titulo}",
                 message=mensagem or titulo,
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[destinatario.email],
+                recipient_list=[endereco_email],
                 fail_silently=True,
             )
             notificacao.enviada_por_email = True

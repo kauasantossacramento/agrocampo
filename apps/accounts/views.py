@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -10,7 +11,8 @@ from django.views.decorators.http import require_POST
 from apps.cart.services import mesclar_apos_login
 from apps.catalog.models import ListaDesejos
 
-from .forms import CadastroForm, EnderecoForm, PerfilForm
+from . import compra_rapida as rapida
+from .forms import CadastroForm, CompraRapidaForm, EnderecoForm, PerfilForm
 from .redirects import destino_seguro
 from .models import Endereco
 
@@ -20,9 +22,18 @@ def _indo_para_a_compra(destino: str) -> bool:
     return any(p in destino for p in ("carrinho", "pagamento", "checkout"))
 
 
+def _conta_de_verdade(request) -> bool:
+    """Logado com conta comum (a da compra rápida não conta: pode entrar ou se cadastrar)."""
+    return request.user.is_authenticated and not request.user.convidado
+
+
+def _convidado_atual(request):
+    return request.user if request.user.is_authenticated and request.user.convidado else None
+
+
 def entrar(request):
     destino = destino_seguro(request)
-    if request.user.is_authenticated:
+    if _conta_de_verdade(request):
         return redirect(destino)
 
     # Quem clicou em "Comprar agora" e ainda não tem conta caía direto num
@@ -35,24 +46,26 @@ def entrar(request):
     form = AuthenticationForm(request, data=request.POST or None)
     if request.method == "POST" and form.is_valid():
         usuario = form.get_user()
+        rapida.mesclar_carrinho_do_convidado(_convidado_atual(request), usuario)
         mesclar_apos_login(request, usuario)
         login(request, usuario)
         messages.success(request, f"Bem-vindo de volta, {usuario.primeiro_nome}!")
         return redirect(destino)
 
     if request.method == "POST":
-        messages.error(request, "E-mail ou senha incorretos.")
+        messages.error(request, "E-mail, CPF ou senha incorretos.")
     return render(request, "accounts/entrar.html", {"form": form, "destino": destino})
 
 
 def cadastrar(request):
     destino = destino_seguro(request)
-    if request.user.is_authenticated:
+    if _conta_de_verdade(request):
         return redirect(destino)
 
     form = CadastroForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         usuario = form.save()
+        rapida.mesclar_carrinho_do_convidado(_convidado_atual(request), usuario)
         mesclar_apos_login(request, usuario)
         login(request, usuario, backend="apps.accounts.backends.EmailOrUsernameBackend")
         # quem criou conta no meio da compra volta para o checkout, nao para a home
@@ -70,7 +83,53 @@ def cadastrar(request):
 def sair(request):
     logout(request)
     messages.info(request, "Você saiu da sua conta.")
-    return redirect("core:home")
+    # quem sai num computador compartilhado não quer o endereço lembrado ali
+    return rapida.esquecer_aparelho(redirect("core:home"))
+
+
+def compra_rapida(request):
+    """Comprar sem cadastro: nome, WhatsApp e endereço, e segue para o pagamento."""
+    destino = destino_seguro(request, padrao="cart:checkout")
+    if _conta_de_verdade(request):
+        return redirect(destino)
+
+    convidado = _convidado_atual(request) or rapida.convidado_do_aparelho(request)
+    endereco = convidado.enderecos.order_by("-padrao", "-pk").first() if convidado else None
+    inicial = {"lembrar": True}
+    if convidado:
+        inicial.update(nome=convidado.get_full_name(), telefone=convidado.telefone)
+
+    form = CompraRapidaForm(request.POST or None, instance=endereco, initial=inicial)
+    if request.method == "POST" and form.is_valid():
+        nome = form.cleaned_data["nome"].strip()
+        telefone = form.cleaned_data["telefone"]
+        with transaction.atomic():
+            if convidado:
+                primeiro, _, resto = nome.partition(" ")
+                convidado.first_name, convidado.last_name = primeiro[:150], resto.strip()[:150]
+                convidado.telefone = telefone
+                convidado.save(update_fields=["first_name", "last_name", "telefone"])
+            else:
+                convidado = rapida.criar_convidado(nome, telefone)
+            endereco = form.save(commit=False)
+            endereco.usuario = convidado
+            endereco.destinatario = nome[:120]
+            endereco.padrao = True
+            if not endereco.apelido:
+                endereco.apelido = "Entrega"
+            endereco.save()
+
+        if request.user != convidado:
+            mesclar_apos_login(request, convidado)
+            login(request, convidado, backend="apps.accounts.backends.EmailOrUsernameBackend")
+        resposta = redirect(destino)
+        if form.cleaned_data.get("lembrar"):
+            return rapida.lembrar_aparelho(resposta, convidado)
+        return rapida.esquecer_aparelho(resposta)
+
+    return render(request, "accounts/compra_rapida.html", {
+        "form": form, "destino": destino, "voltou": bool(endereco),
+    })
 
 
 @login_required

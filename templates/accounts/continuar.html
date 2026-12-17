@@ -2,9 +2,9 @@
 {% block title %}Continuar a compra — {{ site.nome_loja }}{% endblock %}
 {% block content %}
 {% comment %}
-  A bifurcação do "Comprar agora": duas portas do mesmo tamanho, com o nome
-  da loja na primeira, para quem já é cliente não hesitar e quem é novo não
-  procurar o cadastro escondido embaixo do formulário.
+  A bifurcação do "Comprar agora": duas portas do mesmo tamanho — criar
+  cadastro ou compra rápida (sem cadastro). Quem já é cliente entra pelo
+  link logo abaixo.
 {% endcomment %}
 <div class="wrap auth">
   <div class="card card--pad auth__card anim-fade-up">
@@ -18,19 +18,26 @@
     <div class="stack" style="gap:var(--s-3)">
       {# botões do tamanho do cartão: o nome inteiro da loja estourava a caixa #}
       <a class="btn btn--primary btn--block btn--lg btn--duas-linhas"
-         href="{% url 'accounts:entrar' %}?acao=entrar&next={{ destino|urlencode }}">
+         href="{% url 'accounts:cadastrar' %}?next={{ destino|urlencode }}">
         <svg width="18" height="18" aria-hidden="true"><use href="#i-usuario"></use></svg>
-        Entrar na sua conta AgroCampo
+        Criar cadastro
       </a>
       <a class="btn btn--accent btn--block btn--lg btn--duas-linhas"
-         href="{% url 'accounts:cadastrar' %}?next={{ destino|urlencode }}">
+         href="{% url 'accounts:compra_rapida' %}?next={{ destino|urlencode }}">
         <svg width="18" height="18" aria-hidden="true"><use href="#i-check"></use></svg>
-        Cadastrar-se agora!
+        Compra rápida
       </a>
     </div>
 
-    <p class="xs center muted" style="margin-top:var(--s-5)">
-      O cadastro leva menos de um minuto e é em três passos.
+    <p class="xs center muted" style="margin-top:var(--s-4)">
+      Na compra rápida você só informa o endereço e paga por Pix ou cartão.
+      Acompanha o pedido pelo código da compra.
+    </p>
+
+    <p class="small center" style="margin-top:var(--s-5)">
+      Já tem cadastro?
+      <a href="{% url 'accounts:entrar' %}?acao=entrar&next={{ destino|urlencode }}"
+         class="strong" style="color:var(--red)">Entrar na sua conta AgroCampo</a>
     </p>
   </div>
 </div>

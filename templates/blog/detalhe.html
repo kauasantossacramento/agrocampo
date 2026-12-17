@@ -1,6 +1,13 @@
 {% extends 'base.html' %}
 {% block title %}{{ post.titulo }} — Blog {{ site.nome_loja }}{% endblock %}
-{% block description %}{{ post.resumo }}{% endblock %}
+{% block description %}{{ post.resumo|default:post.conteudo|striptags|truncatechars:160 }}{% endblock %}
+{% block og %}
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ post.titulo }}">
+  <meta property="og:description" content="{{ post.resumo|default:post.conteudo|striptags|truncatechars:200 }}">
+  {% if post.capa %}<meta property="og:image" content="https://{{ seo_host }}{{ post.capa.url }}">{% endif %}
+  {% if post.publicado_em %}<meta property="article:published_time" content="{{ post.publicado_em|date:'c' }}">{% endif %}
+{% endblock %}
 {% block content %}
 <article class="wrap section" style="max-width:760px">
   <a href="{% url 'blog:lista' %}" class="small muted link-underline">← Blog</a>

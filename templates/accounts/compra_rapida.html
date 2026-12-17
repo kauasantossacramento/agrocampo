@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Compra rápida — {{ site.nome_loja }}{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="card card--pad auth__card anim-fade-up" style="max-width:560px">
+    <h1 style="font-size:var(--fs-xl)">Compra rápida</h1>
+    <p class="small muted" style="margin-top:var(--s-2)">
+      {% if voltou %}
+        Seu endereço ficou guardado neste aparelho. Confira e siga para o pagamento.
+      {% else %}
+        Sem cadastro e sem senha: informe para onde vamos entregar e pague por Pix ou cartão.
+      {% endif %}
+    </p>
+    <span class="rule" style="margin-block:var(--s-4)"></span>
+
+    <form method="post" class="stack" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ destino }}">
+      {% if form.non_field_errors %}<p class="error-text">{{ form.non_field_errors|join:" " }}</p>{% endif %}
+
+      {% for campo in form %}{% if campo.name == 'nome' or campo.name == 'telefone' %}
+        <div class="field">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% if campo.help_text %}<span class="help">{{ campo.help_text }}</span>{% endif %}
+          {% if campo.errors %}<span class="error-text">{{ campo.errors|join:" " }}</span>{% endif %}
+        </div>
+      {% endif %}{% endfor %}
+
+      <h2 style="font-size:var(--fs-base);margin-top:var(--s-3)">Endereço de entrega</h2>
+      {% if form.cidade_atendida %}
+        <div class="field">
+          <label for="{{ form.cidade_atendida.id_for_label }}">{{ form.cidade_atendida.label }}</label>
+          {{ form.cidade_atendida }}
+          <span class="help">{{ form.cidade_atendida.help_text }}</span>
+          {% if form.cidade_atendida.errors %}<span class="error-text">{{ form.cidade_atendida.errors|join:" " }}</span>{% endif %}
+        </div>
+        <div class="field">
+          <label for="{{ form.localidade.id_for_label }}">{{ form.localidade.label }}</label>
+          {{ form.localidade }}
+          <span class="help">{{ form.localidade.help_text }}</span>
+          {% if form.localidade.errors %}<span class="error-text">{{ form.localidade.errors|join:" " }}</span>{% endif %}
+        </div>
+      {% endif %}
+      <div class="field">
+        <label for="id_cep">CEP</label>
+        <input type="text" name="cep" id="id_cep" class="campo" data-mask="cep" data-cep-lookup
+               placeholder="00000-000" value="{{ form.cep.value|default_if_none:'' }}" required inputmode="numeric">
+        <span class="help">Preenchemos o resto automaticamente.</span>
+        {% if form.cep.errors %}<span class="error-text">{{ form.cep.errors|join:" " }}</span>{% endif %}
+      </div>
+      <div class="field"><label for="id_logradouro">Rua</label>{{ form.logradouro }}
+        {% if form.logradouro.errors %}<span class="error-text">{{ form.logradouro.errors|join:" " }}</span>{% endif %}</div>
+      <div class="grid grid--2" style="gap:var(--s-3)">
+        <div class="field"><label for="id_numero">Número</label>{{ form.numero }}
+          {% if form.numero.errors %}<span class="error-text">{{ form.numero.errors|join:" " }}</span>{% endif %}</div>
+        <div class="field"><label for="id_complemento">Complemento</label>{{ form.complemento }}</div>
+      </div>
+      <div class="field"><label for="id_bairro">Bairro</label>{{ form.bairro }}
+        {% if form.bairro.errors %}<span class="error-text">{{ form.bairro.errors|join:" " }}</span>{% endif %}</div>
+      <div class="grid grid--2" style="gap:var(--s-3)">
+        <div class="field"><label for="id_cidade">Cidade</label>{{ form.cidade }}
+          {% if form.cidade.errors %}<span class="error-text">{{ form.cidade.errors|join:" " }}</span>{% endif %}</div>
+        <div class="field"><label for="id_uf">UF</label>{{ form.uf }}
+          {% if form.uf.errors %}<span class="error-text">{{ form.uf.errors|join:" " }}</span>{% endif %}</div>
+      </div>
+      <div class="field"><label for="id_referencia">Ponto de referência</label>{{ form.referencia }}</div>
+      <label class="switch-row">{{ form.zona_rural }} É zona rural</label>
+      <label class="switch-row">{{ form.lembrar }} {{ form.lembrar.label }}</label>
+
+      <button type="submit" class="btn btn--primary btn--block btn--lg">Continuar para o pagamento</button>
+      <p class="xs center muted">
+        Os dados do cartão não ficam guardados. Depois da compra, guarde o código
+        do pedido: com ele e o seu WhatsApp você acompanha a entrega.
+      </p>
+    </form>
+
+    <p class="small center muted" style="margin-top:var(--s-4)">
+      Prefere uma conta?
+      <a href="{% url 'accounts:cadastrar' %}?next={{ destino|urlencode }}" class="strong" style="color:var(--red)">Criar cadastro</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

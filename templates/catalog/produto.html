@@ -2,7 +2,17 @@
 {% load agro_extras %}
 
 {% block title %}{{ produto.nome }} — {{ site.nome_loja }}{% endblock %}
-{% block description %}{{ produto.resumo|default:produto.nome }}{% endblock %}
+{% block description %}{% if produto.resumo %}{{ produto.resumo|striptags|truncatechars:160 }}{% elif produto.descricao %}{{ produto.descricao|striptags|truncatechars:160 }}{% else %}{{ produto.nome }}{% if produto.marca %} {{ produto.marca.nome }}{% endif %} na {{ site.nome_loja }}, com entrega na região e pagamento por Pix ou cartão.{% endif %}{% endblock %}
+{% block og %}
+  <meta property="og:type" content="product">
+  <meta property="og:title" content="{{ produto.nome }}">
+  <meta property="og:description" content="{{ produto.resumo|default:produto.descricao|striptags|truncatechars:200 }}">
+  {% with capa=produto.imagem_principal %}{% if capa %}<meta property="og:image" content="https://{{ seo_host }}{{ capa.imagem.url }}">
+  <meta property="og:image:alt" content="{{ produto.nome }}">{% endif %}{% endwith %}
+  <meta property="product:price:amount" content="{{ produto.preco_atual|stringformat:'.2f' }}">
+  <meta property="product:price:currency" content="BRL">
+{% endblock %}
+{% block jsonld %}{% load seo_tags %}{% seo_produto produto %}{% url 'catalog:catalogo' as url_catalogo %}{% seo_trilha "Início" "/" "Catálogo" url_catalogo produto.categoria.nome produto.categoria.get_absolute_url produto.nome produto.get_absolute_url %}{% endblock %}
 
 {% block content %}
 <div class="wrap section">

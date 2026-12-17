@@ -22,6 +22,17 @@
     </span>
   </div>
 
+  {% if user.convidado %}
+    <div class="alert alert--info" style="margin-bottom:var(--s-5)">
+      <svg width="16" height="16"><use href="#i-check"></use></svg>
+      <span>
+        <strong>Guarde o código {{ pedido.numero }}.</strong> Com ele e o seu WhatsApp você
+        acompanha esta compra de qualquer aparelho em
+        <a href="{% url 'orders:acompanhar' %}" class="strong">Acompanhar pedido</a>.
+      </span>
+    </div>
+  {% endif %}
+
   {# ================================================= PEDIDO RECUSADO #}
   {% if pedido.status == 'recusado' %}
     <div class="card card--pad" data-reveal>

@@ -78,11 +78,17 @@
             </button>
             <div class="dropdown__panel" data-dropdown-panel style="min-width:230px">
               <p class="small strong" style="padding:var(--s-2) var(--s-3);margin:0">Olá, {{ user.primeiro_nome }}</p>
+              {% if user.convidado %}
+                <a class="mega__link" href="{% url 'orders:lista' %}">Minhas compras</a>
+                <a class="mega__link" href="{% url 'accounts:enderecos' %}">Endereços</a>
+                <a class="mega__link" href="{% url 'accounts:cadastrar' %}" style="color:var(--red);font-weight:700">Criar cadastro</a>
+              {% else %}
               <a class="mega__link" href="{% url 'accounts:perfil' %}">Meus dados</a>
               <a class="mega__link" href="{% url 'orders:lista' %}">Meus pedidos</a>
               <a class="mega__link" href="{% url 'subscriptions:lista' %}">Minhas assinaturas</a>
               <a class="mega__link" href="{% url 'accounts:desejos' %}">Lista de desejos</a>
               <a class="mega__link" href="{% url 'accounts:enderecos' %}">Endereços</a>
+              {% endif %}
               {% if user.e_operador %}
                 <hr class="divider" style="margin:var(--s-2) 0">
                 <a class="mega__link" href="{% url 'dashboard:painel' %}" style="color:var(--red);font-weight:700">Painel do lojista</a>

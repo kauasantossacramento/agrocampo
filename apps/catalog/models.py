@@ -541,7 +541,8 @@ class ProdutoQuerySet(PublicadoQuerySet):
         return self.filter(excluido_em__isnull=False)
 
     def disponiveis(self):
-        return self.publicados().filter(estoque__gt=0)
+        # sem controle de estoque = sempre disponível, qualquer que seja o número
+        return self.publicados().filter(Q(estoque__gt=0) | Q(sem_controle_estoque=True))
 
     def com_avaliacoes(self):
         return self.annotate(
@@ -932,7 +933,8 @@ class Produto(TimeStampedModel, SluggedModel):
         """Produtos da mesma categoria — usados na recusa por falta de estoque."""
         return (
             Produto.objects.vitrine()
-            .filter(categoria=self.categoria, estoque__gt=0)
+            .filter(categoria=self.categoria)
+            .filter(Q(estoque__gt=0) | Q(sem_controle_estoque=True))
             .exclude(pk=self.pk)[:limite]
         )
 

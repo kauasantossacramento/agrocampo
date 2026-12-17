@@ -108,7 +108,8 @@ def painel(request):
             "pedidos": pedidos,
             "selecionado": selecionado,
             "estoque_baixo": Produto.objects.filter(
-                publicado=True, estoque__lte=F("estoque_minimo")
+                publicado=True, sem_controle_estoque=False,
+                estoque__lte=F("estoque_minimo"),
             ).order_by("estoque")[:8],
         },
     )
@@ -372,7 +373,7 @@ def produtos(request):
     elif filtro == "despublicados":
         qs = qs.filter(publicado=False)
     elif filtro == "sem-estoque":
-        qs = qs.filter(estoque__lte=0)
+        qs = qs.filter(sem_controle_estoque=False, estoque__lte=0)
 
     # filtros vindos do clique numa célula
     recorte = {

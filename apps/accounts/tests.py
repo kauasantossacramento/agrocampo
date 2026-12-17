@@ -54,7 +54,8 @@ class EntrarOuCadastrarTests(TestCase):
     def test_destino_de_compra_mostra_as_duas_portas(self):
         html = self.client.get("/conta/entrar/?next=/pagamento/").content.decode()
         self.assertIn("Entrar na sua conta", html)
-        self.assertIn("Cadastrar-se agora!", html)
+        self.assertIn("Criar cadastro", html)
+        self.assertIn("Compra rápida", html)
         self.assertNotIn('name="password"', html)
 
     def test_escolhendo_entrar_vem_o_formulario(self):
@@ -64,7 +65,7 @@ class EntrarOuCadastrarTests(TestCase):
     def test_login_comum_continua_indo_direto_ao_formulario(self):
         html = self.client.get("/conta/entrar/").content.decode()
         self.assertIn('name="password"', html)
-        self.assertNotIn("Cadastrar-se agora!", html)
+        self.assertNotIn("Compra rápida", html)
 
     def test_cadastro_tem_os_tres_passos(self):
         html = self.client.get("/conta/cadastrar/").content.decode()

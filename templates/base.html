@@ -5,7 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#D62B20">
   <title>{% block title %}{{ site.nome_loja }}{% endblock %}</title>
-  <meta name="description" content="{% block description %}{{ site.descricao }}{% endblock %}">
+  <meta name="description" content="{% block description %}{{ site.descricao|striptags|truncatechars:160 }}{% endblock %}">
+  <meta name="robots" content="{% block robots %}{{ seo_robots }}{% endblock %}">
+  <link rel="canonical" href="{% block canonical %}{{ seo_canonical }}{% endblock %}">
+
+  {# Open Graph / Twitter: o cartão que aparece ao compartilhar no WhatsApp e nas redes #}
+  <meta property="og:site_name" content="{{ site.nome_loja }}">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="{{ seo_canonical }}">
+  {% block og %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ site.nome_loja }}{% if site.chamada %} — {{ site.chamada|striptags }}{% endif %}">
+  <meta property="og:description" content="{{ site.descricao|striptags|truncatechars:200 }}">
+  {% if site.imagem_capa %}<meta property="og:image" content="https://{{ seo_host }}{{ site.imagem_capa.url }}">
+  {% elif site.logo %}<meta property="og:image" content="https://{{ seo_host }}{{ site.logo.url }}">{% endif %}
+  {% endblock %}
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +35,8 @@
   <link rel="manifest" href="{% static 'manifest.json' %}">
   <link rel="icon" href="{% static 'img/logo-agrocampo-compacto.png' %}">
   {% block head %}{% endblock %}
+  {% if request.path == '/' %}{% include 'partials/seo_loja.html' %}{% endif %}
+  {% block jsonld %}{% endblock %}
 </head>
 <body class="tema-{{ site.layout_home }}">
   {% include 'partials/icons.html' %}

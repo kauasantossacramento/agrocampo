@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}{{ pagina.nome }} — {{ site.nome_loja }}{% endblock %}
+{% block description %}{{ pagina.resumo|default:pagina.conteudo|striptags|truncatechars:160 }}{% endblock %}
 {% block content %}
 <div class="wrap section">
   <div style="max-width:760px;margin-inline:auto" data-reveal>

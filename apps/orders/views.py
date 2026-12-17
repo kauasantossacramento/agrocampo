@@ -12,6 +12,83 @@ from .models import Pedido
 from .services import devolver_estoque
 
 
+TENTATIVAS_ACOMPANHAR = 8          # por aparelho/IP a cada 15 minutos
+JANELA_ACOMPANHAR = 15 * 60
+
+
+def _ip(request) -> str:
+    encaminhado = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    return (encaminhado.split(",")[0].strip() or request.META.get("HTTP_X_REAL_IP")
+            or request.META.get("REMOTE_ADDR", ""))
+
+
+def _tentativas_esgotadas(request) -> bool:
+    """Código + celular são a "senha" da compra rápida: limita o chute."""
+    from django.core.cache import cache
+
+    chave = f"acompanhar:{_ip(request)}"
+    usadas = cache.get(chave, 0)
+    if usadas >= TENTATIVAS_ACOMPANHAR:
+        return True
+    cache.set(chave, usadas + 1, JANELA_ACOMPANHAR)
+    return False
+
+
+def _normalizar_codigo(texto) -> str:
+    codigo = "".join(c for c in str(texto or "").upper() if c.isalnum())
+    if codigo.startswith("PED"):
+        codigo = codigo[3:]
+    return f"PED-{codigo}" if codigo else ""
+
+
+def acompanhar(request):
+    """Volta da compra rápida em qualquer aparelho: código do pedido + WhatsApp.
+
+    Pedido da compra rápida: confere e entra na conta-convidado daquele
+    pedido, com acesso completo (pagar, ver status). Pedido de conta comum:
+    mostra só a situação e pede para entrar na conta para o resto.
+    """
+    from django.contrib.auth import login
+
+    from apps.accounts.compra_rapida import mesmo_telefone
+
+    resultado = None
+    codigo = telefone = ""
+    if request.method == "POST":
+        codigo = _normalizar_codigo(request.POST.get("codigo"))
+        telefone = request.POST.get("telefone", "")
+        if _tentativas_esgotadas(request):
+            messages.error(request, "Muitas tentativas. Aguarde alguns minutos e tente de novo.")
+        else:
+            pedido = (Pedido.objects.select_related("usuario")
+                      .exclude(status=Pedido.Status.RASCUNHO)
+                      .filter(numero=codigo).first())
+            confere = pedido and (
+                mesmo_telefone(pedido.telefone_cliente, telefone)
+                or mesmo_telefone(pedido.usuario.telefone, telefone)
+            )
+            if not confere:
+                messages.error(
+                    request,
+                    "Não encontramos um pedido com esse código e esse WhatsApp. "
+                    "Confira os dois e tente de novo.",
+                )
+            elif pedido.usuario == request.user:
+                return redirect(pedido.get_absolute_url())
+            elif pedido.usuario.convidado and not (
+                request.user.is_authenticated and not request.user.convidado
+            ):
+                login(request, pedido.usuario,
+                      backend="apps.accounts.backends.EmailOrUsernameBackend")
+                return redirect(pedido.get_absolute_url())
+            else:
+                resultado = pedido
+
+    return render(request, "orders/acompanhar.html", {
+        "resultado": resultado, "codigo": codigo, "telefone": telefone,
+    })
+
+
 @login_required
 def lista(request):
     pedidos = (
