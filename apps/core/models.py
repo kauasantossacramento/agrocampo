@@ -109,6 +109,10 @@ class SiteConfig(TimeStampedModel):
     cidade_uf = models.CharField("cidade / UF", max_length=90, blank=True)
     cep = models.CharField("CEP", max_length=9, blank=True)
     cnpj = models.CharField(max_length=20, blank=True)
+    razao_social = models.CharField(
+        "razão social", max_length=160, blank=True,
+        help_text="Como está no cartão CNPJ da Receita. Aparece no rodapé, junto ao CNPJ.",
+    )
     horario_atendimento = models.CharField(
         max_length=160,
         blank=True,

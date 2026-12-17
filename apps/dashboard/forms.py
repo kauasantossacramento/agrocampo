@@ -293,7 +293,7 @@ class ContatoForm(_EstilizadoMixin, forms.ModelForm):
         model = SiteConfig
         fields = (
             "telefone", "whatsapp", "email_contato", "horario_atendimento",
-            "endereco", "cidade_uf", "cep", "cnpj",
+            "endereco", "cidade_uf", "cep", "cnpj", "razao_social",
             "instagram", "facebook", "youtube", "rodape_sobre",
         )
         widgets = {

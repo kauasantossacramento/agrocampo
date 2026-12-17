@@ -62,7 +62,7 @@
 
     <div class="footer__bottom">
       <span>
-        © {% now "Y" %} {{ site.nome_loja }}{% if site.cnpj %} · CNPJ {{ site.cnpj }}{% endif %}
+        © {% now "Y" %} {{ site.nome_loja }}{% if site.razao_social %} · {{ site.razao_social }}{% endif %}{% if site.cnpj %} · CNPJ {{ site.cnpj }}{% endif %}
         {% if site.endereco_completo %} · {{ site.endereco_completo }}{% endif %}
         {% if site.telefone %} · {{ site.telefone }}{% endif %}
       </span>

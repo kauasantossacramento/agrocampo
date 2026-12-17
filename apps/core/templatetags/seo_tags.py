@@ -71,6 +71,10 @@ def seo_loja(context):
         if site.cep:
             endereco["postalCode"] = site.cep
         loja["address"] = endereco
+    if getattr(site, "razao_social", ""):
+        loja["legalName"] = site.razao_social
+    if site.cnpj:
+        loja["taxID"] = site.cnpj
     redes = [u for u in (site.instagram, site.facebook, site.youtube) if u]
     if redes:
         loja["sameAs"] = redes
