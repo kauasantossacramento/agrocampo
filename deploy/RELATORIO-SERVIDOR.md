@@ -613,3 +613,10 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - Novo `ProvedorPagamento` "Cielo" (produção, padrão), com as chaves do lojista gravadas só no banco. O cadastro antigo ("Pagar.me", pk 1) estava em **driver simulado** e ficou como não-padrão.
 - Teste: consulta OK. Pix de R$ 1,00 gerado (status 12, Pix habilitado). Pix não pago não aceita cancelamento (309) e apenas expira.
 - Pendente: URL de notificação na Cielo (`/pagamentos/webhook/cielo/`) e primeira compra real com cartão.
+
+## 17/12/2026 — Compra rápida, login por CPF, SEO e limpeza dos testes
+
+- Backups: `backups/antes-limpar-testes-20261217.sql.gz` e `backups/antes-compra-rapida-seo-20261217.sql.gz`.
+- Limpeza no banco: apagados os 5 pedidos de teste (PED-26767235, PED-26860094, PED-26653295, PED-26795718 e o Pix real de R$ 1,00 PED-26436314, que não foi estornado), com pagamentos, transações, estorno, itens, eventos e 15 notificações; 28 conversas de teste da Silvinha; 9 carrinhos dos testes; 1 movimento de estoque. As contas de usuário, o cupom INAUGURA10 e os produtos foram mantidos.
+- Estoque: os 280 produtos já estavam com "sem controle de estoque". Os filtros que ainda olhavam a quantidade foram corrigidos.
+- Deploy 9775d3d: migração accounts.0005_compra_rapida. Verificado: /robots.txt, /sitemap.xml (345 URLs), canônico, JSON-LD Product/Offer/BreadcrumbList e PetStore/WebSite, e a escolha Criar cadastro / Compra rápida.
