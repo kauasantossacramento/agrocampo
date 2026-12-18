@@ -620,3 +620,16 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - Limpeza no banco: apagados os 5 pedidos de teste (PED-26767235, PED-26860094, PED-26653295, PED-26795718 e o Pix real de R$ 1,00 PED-26436314, que não foi estornado), com pagamentos, transações, estorno, itens, eventos e 15 notificações; 28 conversas de teste da Silvinha; 9 carrinhos dos testes; 1 movimento de estoque. As contas de usuário, o cupom INAUGURA10 e os produtos foram mantidos.
 - Estoque: os 280 produtos já estavam com "sem controle de estoque". Os filtros que ainda olhavam a quantidade foram corrigidos.
 - Deploy 9775d3d: migração accounts.0005_compra_rapida. Verificado: /robots.txt, /sitemap.xml (345 URLs), canônico, JSON-LD Product/Offer/BreadcrumbList e PetStore/WebSite, e a escolha Criar cadastro / Compra rápida.
+
+## 17/12/2026 — Razão social e CNPJ no rodapé (commit 9aa10c0)
+
+- Backup: `backups/antes-razao-social-20261217.sql.gz`. Migração core.0036_razao_social.
+- Rodapé: "SILVIA APARECIDA DUARTE DA SILVA · CNPJ 42.073.031/0001-12"; JSON-LD com legalName e taxID. Editável no painel, em Configurações.
+
+## 18/12/2026 — Botão "+" do carrinho, Pix recusado e imagens leves (commit 6e31b66)
+
+- Backup: `backups/antes-botao-mais-20261218.sql.gz`. Sem migração.
+- Banners 5, 6 e 8 ganharam a versão WebP (02_BR 3,4 MB → 345 KB; ART_PAISAGEM 4,1 MB → 442 KB). Os originais continuam no lugar.
+- Logos do topo e do rodapé passam a sair de `media/site/leve/*-480.webp`, gerados na primeira visita (571 KB → 45 KB).
+- Verificado no ar: o "+" do carrinho vai de 1 para 2 e depois para 3; o topo usa o logo leve; a home usa os banners WebP.
+- Cielo: o servidor continua recebendo 403 "Access Denied" (Akamai) em api e apiquery. Pagamentos 22 a 27, de 4 pedidos, foram recusados hoje.
