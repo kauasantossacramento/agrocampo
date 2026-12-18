@@ -45,7 +45,7 @@ def adicionar_item(request):
         return Response({"erro": "Produto não encontrado."}, status=404)
 
     quantidade = int(request.data.get("quantidade", 1))
-    if produto.estoque < quantidade:
+    if not produto.sem_controle_estoque and produto.estoque_total < quantidade:
         return Response({"erro": "Estoque insuficiente."}, status=400)
 
     carrinho = obter_carrinho(request)

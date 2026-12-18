@@ -130,7 +130,11 @@ def pix(request, pagamento_id):
     pagamento = get_object_or_404(
         Pagamento, pk=pagamento_id, pedido__usuario=request.user
     )
-    return render(request, "payments/pix.html", {"pagamento": pagamento, "pedido": pagamento.pedido})
+    return render(request, "payments/pix.html", {
+        "pagamento": pagamento, "pedido": pagamento.pedido, "pedido_chat": pagamento.pedido,
+        # Pix recusado: o botão "Falar com a loja" abre o chat
+        "mostrar_assistente": pagamento.status == "recusado",
+    })
 
 
 @login_required

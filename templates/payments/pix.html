@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="wrap section" data-sempre-atual>
-  <div class="pix-box card card--pad" data-reveal="scale" data-pix-status="{% url 'payments:status' pagamento.id %}">
+  <div class="pix-box card card--pad" data-reveal="scale"{% if pagamento.status != 'recusado' %} data-pix-status="{% url 'payments:status' pagamento.id %}"{% endif %}>
     <span class="badge badge--green">
       <svg width="12" height="12"><use href="#i-raio"></use></svg>Pix
     </span>
@@ -30,6 +30,11 @@
       </div>
       <a href="{% url 'payments:checkout' pedido.numero %}" class="btn btn--primary btn--block"
          style="margin-top:var(--s-4)">Tentar de novo</a>
+      {# se o banco continuar fora, o cliente não fica preso tentando: a loja combina pelo chat #}
+      <button type="button" class="btn btn--ghost btn--block" style="margin-top:var(--s-3)"
+              data-chamar-atendente="Não consegui pagar o pedido {{ pedido.numero }} pelo Pix. Pode me ajudar?">
+        <svg width="15" height="15" aria-hidden="true"><use href="#i-chat"></use></svg>Falar com a loja pelo chat
+      </button>
     {% else %}
     <div class="pix-qr">
       {% if pagamento.pix_qrcode_imagem %}

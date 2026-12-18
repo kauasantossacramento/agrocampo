@@ -1,4 +1,4 @@
-{% load static %}
+{% load static agro_extras %}
 {% comment %}
   Barra superior. No estilo "vitrine" ela existe sempre, com os dois atalhos
   que toda loja tem lá em cima — rastrear pedido e WhatsApp — e a mensagem
@@ -26,7 +26,7 @@
 
       <a href="{% url 'core:home' %}" class="logo" aria-label="{{ site.nome_loja }} — página inicial">
         {% if site.logo %}
-          <img src="{{ site.logo.url }}" alt="{{ site.nome_loja }}">
+          <img src="{{ site.logo|leve }}" alt="{{ site.nome_loja }}">
         {% else %}
           <img src="{% static 'img/logo-agrocampo.png' %}" alt="{{ site.nome_loja }}">
         {% endif %}

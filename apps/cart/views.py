@@ -199,7 +199,7 @@ def atualizar(request, item_id):
     if quantidade <= 0:
         item.delete()
         return _resposta(request, carrinho, "Item removido do carrinho.")
-    if quantidade > item.estoque_disponivel:
+    if not item.produto.sem_controle_estoque and quantidade > item.estoque_disponivel:
         return _resposta(
             request, carrinho,
             f"Temos apenas {item.estoque_disponivel} unidades em estoque.", ok=False,

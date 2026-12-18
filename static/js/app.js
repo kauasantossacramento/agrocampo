@@ -832,9 +832,11 @@
 
       if (rotuloEstoque && d.rotuloEstoque) {
         rotuloEstoque.textContent = d.rotuloEstoque;
-        rotuloEstoque.style.color = Number(d.estoque) > 0 ? 'var(--green)' : 'var(--red)';
+        // estoque vazio no atributo = produto sem controle de estoque (sempre disponível)
+        rotuloEstoque.style.color = (d.estoque === '' || Number(d.estoque) > 0) ? 'var(--green)' : 'var(--red)';
       }
 
+      if (campoQtd && !d.estoque) campoQtd.removeAttribute('max');
       if (campoQtd && d.estoque) {
         campoQtd.max = d.estoque;
         // o carrinho recusaria mais do que existe deste tamanho

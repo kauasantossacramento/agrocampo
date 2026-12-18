@@ -367,3 +367,45 @@ def reduzir_selo(campo, lado: int = 480) -> bool:
     nome = Path(campo.name).stem + ".webp"
     campo.save(nome, ContentFile(saida.getvalue()), save=False)
     return True
+
+
+def versao_leve(campo, largura: int = 480) -> str:
+    """URL de uma cópia WebP com até `largura` px; gera na primeira vez.
+
+    O logo do topo chegou ao ar como PNG de 571 KB para aparecer com ~60 px
+    de altura. No 4G ele desenhava de cima para baixo e ficava cortado ao
+    meio até terminar de baixar (18/12/2026). A cópia fica ao lado do
+    original (`leve/<nome>-<largura>.webp`) e o original continua intocado;
+    se a conversão falhar, devolve o original — nunca uma imagem quebrada.
+    """
+    from io import BytesIO
+
+    if not campo:
+        return ""
+    try:
+        original = campo.url
+    except ValueError:
+        return ""
+    pasta, _, arquivo = campo.name.rpartition("/")
+    nome = f"{pasta}/leve/{Path(arquivo).stem}-{largura}.webp".lstrip("/")
+    storage = campo.storage
+    try:
+        if storage.exists(nome):
+            return storage.url(nome)
+        from PIL import Image
+
+        with campo.open("rb") as entrada:
+            imagem = Image.open(entrada)
+            imagem.load()
+        imagem = imagem.convert("RGBA" if imagem.mode in ("RGBA", "LA", "P") else "RGB")
+        if imagem.width > largura:
+            imagem = imagem.resize(
+                (largura, round(imagem.height * largura / imagem.width)), Image.LANCZOS
+            )
+        saida = BytesIO()
+        imagem.save(saida, "WEBP", quality=85, method=6)
+        salvo = storage.save(nome, ContentFile(saida.getvalue()))
+        return storage.url(salvo)
+    except Exception as exc:  # noqa: BLE001 — logo pesado é melhor que logo nenhum
+        log.warning("versão leve de %s falhou: %s", campo.name, exc)
+        return original

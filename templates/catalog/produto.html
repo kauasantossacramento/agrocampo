@@ -156,10 +156,10 @@
                            {% if not v.em_estoque %}disabled{% endif %}
                            data-preco="R$ {{ v.preco_atual|floatformat:2 }}"
                            data-preco-cheio="{% if v.preco_promocional %}R$ {{ v.preco|floatformat:2 }}{% endif %}"
-                           data-estoque="{{ v.estoque }}"
+                           data-estoque="{% if not produto.sem_controle_estoque %}{{ v.estoque }}{% endif %}"
                            data-assinatura="R$ {{ v.preco_assinatura|floatformat:2 }}"
                            data-economia="R$ {{ v.economia_assinatura|floatformat:2 }}"
-                           data-rotulo-estoque="{% if v.em_estoque %}{{ v.estoque }} em estoque{% else %}Esgotado{% endif %}"
+                           data-rotulo-estoque="{% if produto.sem_controle_estoque %}Disponível{% elif v.em_estoque %}{{ v.estoque }} em estoque{% else %}Esgotado{% endif %}"
                            data-imagem="{% if v.imagem %}{{ v.imagem.url }}{% endif %}">
                     <span class="tamanho__valor">{{ v.rotulo }}</span>
                     <span class="tamanho__preco">R$ {{ v.preco_atual|floatformat:2 }}</span>

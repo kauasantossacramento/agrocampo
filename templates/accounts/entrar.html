@@ -28,6 +28,20 @@
         <input type="password" name="password" id="id_password" class="campo"
                placeholder="Sua senha" required autocomplete="current-password">
       </div>
+      {% comment %}
+        Sem recuperação por e-mail (a loja ainda não envia e-mails), quem
+        esqueceu a senha não pode ficar sem saída: compra sem senha ou chat.
+      {% endcomment %}
+      <details class="small" style="margin:calc(-1 * var(--s-2)) 0 var(--s-4)">
+        <summary class="link-underline" style="cursor:pointer;color:var(--red);font-weight:600;list-style:none">Esqueci minha senha</summary>
+        <p class="muted" style="margin:var(--s-3) 0 var(--s-2)">
+          Você pode comprar agora sem senha pela compra rápida, ou pedir ajuda à loja pelo chat.
+        </p>
+        <div class="row" style="gap:var(--s-2);flex-wrap:wrap">
+          <a href="{% url 'accounts:compra_rapida' %}?next={{ destino|urlencode }}" class="btn btn--ghost btn--sm">Comprar sem senha</a>
+          <button type="button" class="btn btn--ghost btn--sm" data-chamar-atendente="Esqueci a senha da minha conta. Pode me ajudar?">Falar com a loja</button>
+        </div>
+      </details>
       <button type="submit" class="btn btn--primary btn--block btn--lg">Entrar</button>
     </form>
 

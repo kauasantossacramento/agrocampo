@@ -54,7 +54,11 @@ def entrar(request):
 
     if request.method == "POST":
         messages.error(request, "E-mail, CPF ou senha incorretos.")
-    return render(request, "accounts/entrar.html", {"form": form, "destino": destino})
+    return render(request, "accounts/entrar.html", {
+        "form": form, "destino": destino,
+        # o "Esqueci minha senha" chama a loja pelo chat
+        "mostrar_assistente": True,
+    })
 
 
 def cadastrar(request):

@@ -79,3 +79,11 @@ def texto_rico(valor):
     html = "".join(blocos)
     html = NEGRITO.sub(lambda m: f"<strong>{m.group(1)}</strong>", html)
     return mark_safe(html)
+
+
+@register.filter
+def leve(campo, largura=480):
+    """`{{ site.logo|leve }}` — URL da cópia WebP reduzida (ver core.midia)."""
+    from apps.core.midia import versao_leve
+
+    return versao_leve(campo, int(largura))

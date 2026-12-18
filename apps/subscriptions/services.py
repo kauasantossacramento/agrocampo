@@ -63,7 +63,8 @@ def processar_ciclo(assinatura: Assinatura) -> CicloAssinatura:
         # nada de errado, só não deixou cartão.
         return _lembrar(ciclo, assinatura)
 
-    if assinatura.produto.estoque < assinatura.quantidade:
+    if (not assinatura.produto.sem_controle_estoque
+            and assinatura.produto.estoque < assinatura.quantidade):
         return _falhar(ciclo, assinatura, "Produto sem estoque para esta entrega.")
 
     pedido = _pedido_do_ciclo(assinatura)

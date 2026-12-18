@@ -516,6 +516,25 @@ class QuantidadeNoCarrinhoTests(BasePedido):
         self.item.refresh_from_db()
         self.assertEqual(self.item.quantidade, self.produto.estoque)
 
+    def test_estoque_ilimitado_aceita_o_mais_mesmo_com_estoque_zero(self):
+        """Regressão: o "+" não fazia nada nos produtos sem controle de estoque.
+
+        O campo levava `max` com o estoque gravado (0); o navegador barrava o
+        envio e o servidor recusava a quantidade acima do estoque.
+        """
+        from django.urls import reverse
+
+        self.produto.sem_controle_estoque = True
+        self.produto.estoque = 0
+        self.produto.save(update_fields=["sem_controle_estoque", "estoque"])
+
+        self.client.post(self._rota(self.item), {"ajuste": "1"})
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.quantidade, 4)
+
+        html = self.client.get(reverse("cart:detalhe")).content.decode()
+        self.assertNotIn('max="0"', html)
+
 
 class IconeDeCategoriaTests(TestCase):
     """Regressão: a migration trocou o significado do campo mas não os dados.

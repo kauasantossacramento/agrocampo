@@ -1,10 +1,10 @@
-{% load static %}
+{% load static agro_extras %}
 <footer class="site-footer">
   <div class="wrap">
     <div class="footer__grid">
       <div>
         {% if site.logo_claro %}
-          <img src="{{ site.logo_claro.url }}" alt="{{ site.nome_loja }}" class="footer__logo footer__logo--cores">
+          <img src="{{ site.logo_claro|leve }}" loading="lazy" alt="{{ site.nome_loja }}" class="footer__logo footer__logo--cores">
         {% else %}
           {# no rodapé escuro vale a arte com "CAMPO" em branco #}
           <img src="{% static 'img/logo-agrocampo-claro.png' %}" alt="{{ site.nome_loja }}" class="footer__logo">
