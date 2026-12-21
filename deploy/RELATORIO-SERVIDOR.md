@@ -633,3 +633,11 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - Logos do topo e do rodapé passam a sair de `media/site/leve/*-480.webp`, gerados na primeira visita (571 KB → 45 KB).
 - Verificado no ar: o "+" do carrinho vai de 1 para 2 e depois para 3; o topo usa o logo leve; a home usa os banners WebP.
 - Cielo: o servidor continua recebendo 403 "Access Denied" (Akamai) em api e apiquery. Pagamentos 22 a 27, de 4 pedidos, foram recusados hoje.
+
+## 20/12/2026 — Cielo por saída brasileira (commit 6e00085)
+
+- Backup: `backups/antes-relay-cielo-20261220.sql.gz`. Sem migração. Recriados web e cron.
+- `.env` ganhou `CIELO_PROXY_URL` (com senha, não exibir). A mesma URL está em `/root/.config/kstec/cielo-proxy.url` (600), fora de /opt/agrocampo, como pede o roteiro do relay.
+- Só as chamadas da Cielo passam pelo relay. Para voltar à conexão direta: esvaziar a variável e recriar web e cron.
+- Cartão: resposta perdida agora é conferida na Cielo antes de liberar nova tentativa.
+- Verificado pelo site: consulta 200 e Pix de R$ 1,00 gerado (pedido TESTE-RELAY-20261220 na Cielo, não pago). Cartão ainda sem compra real.
