@@ -641,3 +641,12 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - Só as chamadas da Cielo passam pelo relay. Para voltar à conexão direta: esvaziar a variável e recriar web e cron.
 - Cartão: resposta perdida agora é conferida na Cielo antes de liberar nova tentativa.
 - Verificado pelo site: consulta 200 e Pix de R$ 1,00 gerado (pedido TESTE-RELAY-20261220 na Cielo, não pago). Cartão ainda sem compra real.
+
+## 21/12/2026 — CSRF no login, Pix conferido pelo cron e www (commit 5c2c991)
+
+- Backup: `backups/antes-csrf-pix-20261221.sql.gz`. Sem migração. Recriados web, cron e nginx.
+- O 403 de CSRF às 09:42 veio de dois toques em "Entrar" (o 1º logou e trocou o código). Agora: tela de aviso no lugar do 403, envio único dos formulários e telas de login sem cache.
+- O cron roda `conferir_pix` a cada 5 minutos (Pix pendentes das últimas 48 h).
+- `www.agrocampo.online` passa a redirecionar (301) para `agrocampo.online`.
+- **Atenção:** o `deploy/nginx.conf` é montado como arquivo. Depois de um `git pull` que o altere, é preciso `docker compose up -d --no-deps --force-recreate nginx`; o `nginx -s reload` continua lendo a versão antiga.
+- Primeira venda real com cartão: PED-26979819, R$ 77,90, capturada às 07:11 pelo relay.
