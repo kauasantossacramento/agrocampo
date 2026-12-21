@@ -5,6 +5,7 @@ diretamente.
 """
 from __future__ import annotations
 
+import logging
 import uuid
 from decimal import Decimal
 
@@ -17,6 +18,8 @@ from apps.notifications.services import notificar, notificar_lojistas
 
 from .gateways import DadosCartao, ErroGateway, get_gateway
 from .models import Estorno, EventoWebhook, Pagamento, ProvedorPagamento
+
+log = logging.getLogger(__name__)
 
 
 def _novo_pagamento(pedido, metodo, provedor=None, parcelas=1) -> Pagamento:
@@ -107,7 +110,19 @@ def cobrar_cartao(pedido, dados_cartao: dict, parcelas=1, salvar_cartao=False) -
     try:
         resultado = gateway.autorizar_cartao(pagamento, cartao, parcelas)
     except ErroGateway as exc:
-        pagamento.marcar_recusado(f"Falha ao comunicar com o adquirente: {exc.mensagem}")
+        log.warning("cartão do pedido %s sem resposta: %s", pedido.numero, exc.mensagem)
+        if exc.incerto:
+            # pode ter cobrado: segue "processando" e o cliente é avisado
+            pagamento.mensagem = (
+                "Não conseguimos confirmar se o pagamento foi aprovado. Para não pagar "
+                "duas vezes, fale com a loja pelo chat antes de tentar de novo."
+            )
+            pagamento.save(update_fields=["mensagem", "atualizado_em"])
+        else:
+            pagamento.marcar_recusado(
+                "Não conseguimos falar com a operadora agora e nenhum valor foi "
+                "cobrado. Tente de novo em instantes."
+            )
         return pagamento
 
     _aplicar_resultado(pagamento, resultado)

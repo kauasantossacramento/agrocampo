@@ -24,6 +24,7 @@ import json
 from decimal import Decimal
 
 import requests
+from django.conf import settings
 
 from .base import DadosCartao, ErroGateway, GatewayBase, ResultadoPagamento
 
@@ -112,6 +113,7 @@ class CieloGateway(GatewayBase):
             self.provedor.cielo_url_consulta if consulta else self.provedor.cielo_url
         ).rstrip("/")
         url = f"{base}{caminho}"
+        proxy = settings.CIELO_PROXY_URL
 
         with self._Cronometro() as crono:
             try:
@@ -121,9 +123,12 @@ class CieloGateway(GatewayBase):
                     headers=self._headers(),
                     data=json.dumps(payload) if payload is not None else None,
                     timeout=self.provedor.timeout_segundos,
+                    proxies={"https": proxy} if proxy else None,
                 )
             except requests.RequestException as exc:
-                raise ErroGateway(f"Falha de comunicação com a Cielo: {exc}") from exc
+                # o texto vai para o histórico do pagamento: a senha do proxy não
+                motivo = str(exc).replace(proxy, "[proxy]") if proxy else str(exc)
+                raise ErroGateway(f"Falha de comunicação com a Cielo: {motivo}") from exc
 
         return resposta.status_code, self._json(resposta), crono.ms, url
 
@@ -206,6 +211,63 @@ class CieloGateway(GatewayBase):
         return dados
 
     # ------------------------------------------------------------ cartão
+    def _vender_no_cartao(self, pagamento, payload):
+        """Cobra o cartão e, se a resposta se perder, confere antes de desistir.
+
+        Conexão que cai depois do envio pode ter cobrado o cliente. Marcar
+        como recusado sem conferir faria ele pagar duas vezes.
+        """
+        try:
+            return self._chamar("POST", ENDPOINTS["vendas"], payload)
+        except ErroGateway as exc:
+            # nem chegou a conectar: a Cielo não recebeu nada
+            if isinstance(exc.__cause__, (
+                requests.exceptions.ProxyError, requests.exceptions.ConnectTimeout,
+            )):
+                raise
+            achada = self._procurar_venda(pagamento)
+            if achada is None:
+                raise
+            return achada
+
+    def _procurar_venda(self, pagamento):
+        """A venda aprovada deste pagamento, ou None se a Cielo não a tem.
+
+        Sem conseguir consultar, levanta ErroGateway com `incerto=True`.
+        """
+        from apps.payments.models import Pagamento
+
+        incerto = "A resposta da Cielo se perdeu e a consulta também falhou."
+        try:
+            http, corpo, _, _ = self._chamar(
+                "GET", f"/1/sales?merchantOrderId={pagamento.pedido.numero}", consulta=True
+            )
+            if http == 404:
+                return None
+            if http >= 400 or not isinstance(corpo, dict) or "raw" in corpo:
+                raise ErroGateway(incerto, incerto=True)
+            for item in corpo.get("Payments") or []:
+                referencia = str(item.get("PaymentId", ""))
+                if not referencia or Pagamento.objects.filter(
+                    referencia_externa=referencia
+                ).exists():
+                    continue
+                venda = self._chamar(
+                    "GET", ENDPOINTS["venda"].format(id=referencia), consulta=True
+                )
+                if venda[0] >= 400 or not isinstance(venda[1], dict):
+                    raise ErroGateway(incerto, incerto=True)
+                dados = venda[1].get("Payment", {})
+                if (
+                    dados.get("Type") == "CreditCard"
+                    and dados.get("Amount") == self.em_centavos(pagamento.valor)
+                    and dados.get("Status") in (1, 2)
+                ):
+                    return venda
+        except ErroGateway as exc:
+            raise ErroGateway(incerto, incerto=True) from exc
+        return None
+
     def autorizar_cartao(self, pagamento, cartao: DadosCartao, parcelas: int = 1):
         payload = {
             "MerchantOrderId": pagamento.pedido.numero,
@@ -233,7 +295,7 @@ class CieloGateway(GatewayBase):
                 },
             },
         }
-        http, corpo, ms, url = self._chamar("POST", ENDPOINTS["vendas"], payload)
+        http, corpo, ms, url = self._vender_no_cartao(pagamento, payload)
         resultado = self._resultado(http, corpo, ms, url)
         resultado.bandeira = resultado.bandeira or cartao.bandeira
         resultado.ultimos_digitos = resultado.ultimos_digitos or cartao.ultimos_digitos
@@ -256,7 +318,7 @@ class CieloGateway(GatewayBase):
                 "CreditCard": {"CardToken": token},
             },
         }
-        http, corpo, ms, url = self._chamar("POST", ENDPOINTS["vendas"], payload)
+        http, corpo, ms, url = self._vender_no_cartao(pagamento, payload)
         resultado = self._resultado(http, corpo, ms, url)
         self._registrar(pagamento, "cobranca_recorrente", resultado, payload)
         return resultado

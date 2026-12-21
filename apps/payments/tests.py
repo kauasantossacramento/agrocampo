@@ -859,6 +859,51 @@ class CieloTests(BaseCheckout):
         self.assertEqual(dados["status"], "")      # fica para reprocessar
 
 
+class CieloProxyTests(BaseCheckout):
+    """A saída brasileira vale só para a Cielo e nunca vaza a senha dela."""
+
+    PROXY = "http://cielo:segredo@203.0.113.7:8742"
+
+    def setUp(self):
+        super().setUp()
+        from apps.payments.gateways.cielo import CieloGateway
+
+        self.provedor.driver = ProvedorPagamento.Driver.CIELO
+        self.gateway = CieloGateway(self.provedor)
+
+    def _proxies(self, **config):
+        from unittest.mock import MagicMock, patch
+
+        falsa = MagicMock(status_code=200)
+        falsa.json.return_value = {}
+        with self.settings(**config), patch(
+            "apps.payments.gateways.cielo.requests.request", return_value=falsa
+        ) as req:
+            self.gateway._chamar("GET", "/1/sales/x", consulta=True)
+        self.assertNotIn("verify", req.call_args.kwargs)
+        return req.call_args.kwargs["proxies"]
+
+    def test_sem_proxy_configurado_vai_direto(self):
+        self.assertIsNone(self._proxies(CIELO_PROXY_URL=""))
+
+    def test_com_proxy_so_o_https_da_cielo_passa_por_ele(self):
+        self.assertEqual(self._proxies(CIELO_PROXY_URL=self.PROXY), {"https": self.PROXY})
+
+    def test_falha_do_proxy_nao_revela_a_senha(self):
+        from unittest.mock import patch
+
+        import requests as req
+
+        from apps.payments.gateways.base import ErroGateway
+
+        with self.settings(CIELO_PROXY_URL=self.PROXY), patch(
+            "apps.payments.gateways.cielo.requests.request",
+            side_effect=req.RequestException(f"sem resposta de {self.PROXY}"),
+        ), self.assertRaises(ErroGateway) as erro:
+            self.gateway._chamar("GET", "/1/sales/x", consulta=True)
+        self.assertNotIn("segredo", str(erro.exception))
+
+
 class CieloProducaoTests(BaseCheckout):
     """O que faltava para a Cielo cobrar de verdade (15/12/2026)."""
 

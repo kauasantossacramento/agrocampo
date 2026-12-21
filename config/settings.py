@@ -177,6 +177,11 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # Quem recebe o e-mail de erro 500/502 (separe vários por vírgula). Fica no
 # .env do servidor, não aqui: o repositório é público.
 ALERTA_ERROS_EMAIL = env("ALERTA_ERROS_EMAIL", default="")
+
+# Saída brasileira só para as chamadas da Cielo: o firewall dela recusa o IP
+# do servidor (403 desde 17/12/2026). Vazio = conexão direta. Traz senha, então
+# fica no .env do servidor. Nunca trocar por HTTPS_PROXY, que valeria para tudo.
+CIELO_PROXY_URL = env("CIELO_PROXY_URL", default="")
 # o nginx anota nele só as linhas 502/503/504; o cron lê e esvazia
 LOG_ERROS_BORDA = env("LOG_ERROS_BORDA", default="/var/log/agrocampo/borda-5xx.log")
 # nos testes o alerta sai na hora, sem thread

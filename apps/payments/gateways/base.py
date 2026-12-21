@@ -16,8 +16,10 @@ from typing import Any
 class ErroGateway(Exception):
     """Falha de comunicação ou de negócio reportada pelo adquirente."""
 
-    def __init__(self, mensagem, codigo="", resposta=None, http_status=None):
+    def __init__(self, mensagem, codigo="", resposta=None, http_status=None, incerto=False):
         super().__init__(mensagem)
+        # True: a cobrança pode ter acontecido e não deu para conferir
+        self.incerto = incerto
         self.mensagem = mensagem
         self.codigo = codigo
         self.resposta = resposta or {}
