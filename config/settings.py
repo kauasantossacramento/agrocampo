@@ -20,6 +20,8 @@ CSRF_TRUSTED_ORIGINS = [
     origem if "://" in origem else f"https://{origem}"
     for origem in env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 ]
+# formulário com código vencido volta para a página com um aviso, não para um 403
+CSRF_FAILURE_VIEW = "apps.core.csrf.falha_csrf"
 
 # ---------------------------------------------------------------- aplicacoes
 DJANGO_APPS = [

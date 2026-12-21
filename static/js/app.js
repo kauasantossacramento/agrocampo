@@ -395,6 +395,28 @@
     setInterval(tick, 1000);
   }
 
+  /* ------------------------------------------- formulário enviado uma vez só */
+  // Dois toques em "Entrar" mandavam o formulário duas vezes: o primeiro fazia
+  // o login (que troca o código de segurança) e o segundo voltava com erro
+  // 403 para quem já estava dentro (21/12/2026). Um envio por vez; a trava se
+  // solta sozinha se a página não sair do lugar.
+  function iniciarEnvioUnico() {
+    document.addEventListener('submit', (e) => {
+      const form = e.target;
+      if (e.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+      if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+      if (form.hasAttribute('data-cart-form') || form.hasAttribute('data-envio-livre')) return;
+      if (form.dataset.enviando === '1') { e.preventDefault(); return; }
+      form.dataset.enviando = '1';
+      form.setAttribute('aria-busy', 'true');
+      setTimeout(() => { delete form.dataset.enviando; form.removeAttribute('aria-busy'); }, 8000);
+    });
+    // voltar pelo navegador reabre a página como estava: destrava
+    window.addEventListener('pageshow', () => {
+      $$('form[data-enviando]').forEach((f) => { delete f.dataset.enviando; f.removeAttribute('aria-busy'); });
+    });
+  }
+
   /* --------------------------------------------- adicionar ao carrinho (AJAX) */
   function iniciarCarrinho() {
     document.addEventListener('submit', async (e) => {
@@ -418,7 +440,7 @@
           headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf() },
         });
         const dados = await resposta.json();
-        toast(dados.mensagem, dados.ok ? 'success' : 'error');
+        toast(dados.mensagem || dados.erro, dados.ok ? 'success' : 'error');
         if (dados.ok) atualizarContadorCarrinho(dados.quantidade);
         if (dados.ok && dados.redirecionar) { location.href = dados.redirecionar; return; }
       } catch (erro) {
@@ -1195,6 +1217,7 @@
     iniciarCarrosseis();
     iniciarHero();
     iniciarContadores();
+    iniciarEnvioUnico();
     iniciarCarrinho();
     iniciarOpcoes();
     iniciarApresentacao();

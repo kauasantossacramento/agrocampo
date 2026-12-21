@@ -172,13 +172,24 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        echo "[cron] ativo — assinaturas às 06:00 e vídeos de banner a cada minuto"
+        echo "[cron] ativo — assinaturas às 06:00, Pix a cada 5 min, vídeos de banner a cada minuto"
+        ultimo_dia=""; ultimo_pix=""
         while true; do
           agora=$$(TZ=America/Sao_Paulo date +%H%M)
-          if [ "$$agora" = "0600" ]; then
+          hoje=$$(TZ=America/Sao_Paulo date +%F)
+          # uma vez por dia; o antigo "sleep 3600" parava o resto do laço por uma hora
+          if [ "$$agora" = "0600" ] && [ "$$hoje" != "$$ultimo_dia" ]; then
+            ultimo_dia=$$hoje
             python manage.py processar_assinaturas || echo "[cron] falhou"
-            sleep 3600
           fi
+          # Pix pago com a página fechada: confere na operadora a cada 5 minutos
+          case "$$agora" in
+            *0|*5)
+              if [ "$$agora" != "$$ultimo_pix" ]; then
+                ultimo_pix=$$agora
+                python manage.py conferir_pix || echo "[cron] conferir_pix falhou"
+              fi ;;
+          esac
           # a compressão roda numa thread do site; se o container reiniciar no
           # meio, o banner fica preso em "processando" e é aqui que ele volta
           python manage.py reprocessar_midia >/dev/null 2>&1 || true

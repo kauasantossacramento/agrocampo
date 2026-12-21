@@ -6,6 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from apps.cart.services import mesclar_apos_login
@@ -31,6 +32,8 @@ def _convidado_atual(request):
     return request.user if request.user.is_authenticated and request.user.convidado else None
 
 
+# sem cache: o "voltar" do navegador não pode reexibir um formulário com código vencido
+@never_cache
 def entrar(request):
     destino = destino_seguro(request)
     if _conta_de_verdade(request):
@@ -61,6 +64,7 @@ def entrar(request):
     })
 
 
+@never_cache
 def cadastrar(request):
     destino = destino_seguro(request)
     if _conta_de_verdade(request):
@@ -91,6 +95,7 @@ def sair(request):
     return rapida.esquecer_aparelho(redirect("core:home"))
 
 
+@never_cache
 def compra_rapida(request):
     """Comprar sem cadastro: nome, WhatsApp e endereço, e segue para o pagamento."""
     destino = destino_seguro(request, padrao="cart:checkout")
