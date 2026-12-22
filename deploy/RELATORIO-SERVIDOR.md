@@ -650,3 +650,9 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - `www.agrocampo.online` passa a redirecionar (301) para `agrocampo.online`.
 - **Atenção:** o `deploy/nginx.conf` é montado como arquivo. Depois de um `git pull` que o altere, é preciso `docker compose up -d --no-deps --force-recreate nginx`; o `nginx -s reload` continua lendo a versão antiga.
 - Primeira venda real com cartão: PED-26979819, R$ 77,90, capturada às 07:11 pelo relay.
+
+## 22/12/2026 — Cupom por produto (commit 2c16738)
+
+- Backup: `backups/antes-cupom-produto-20261222.sql.gz`. Migração `orders.0008_cupom_por_produto` (lista de produtos no cupom; vazia = carrinho inteiro). Recriados web e cron.
+- Painel › Cupons: campo "Vale só para estes produtos" e coluna "Vale para". Editar produto › Preço: botão "+ Criar cupom" (% só para aquele produto).
+- Criado a pedido do lojista: `SIMPARIC10`, 10%, sem validade, só para "Lepecid Br Spray 400ml - Ouro Fino" (pk 282). Conferido com carrinho de teste desfeito: 2 Lepecid + 1 Simparic → R$ 3,00 de desconto, só no Lepecid.
