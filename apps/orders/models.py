@@ -443,6 +443,11 @@ class Cupom(TimeStampedModel):
     valido_de = models.DateTimeField(null=True, blank=True)
     valido_ate = models.DateTimeField(null=True, blank=True)
     ativo = models.BooleanField(default=True)
+    produtos = models.ManyToManyField(
+        "catalog.Produto", blank=True, related_name="cupons",
+        verbose_name="vale só para estes produtos",
+        help_text="Vazio = vale para o carrinho inteiro.",
+    )
 
     class Meta:
         ordering = ["-criado_em"]
@@ -467,6 +472,25 @@ class Cupom(TimeStampedModel):
         if self.usos_maximos and self.usos >= self.usos_maximos:
             return False
         return True
+
+    @property
+    def por_produto(self) -> bool:
+        return self.produtos.exists()
+
+    def linhas_elegiveis(self, linhas):
+        """As linhas do carrinho que o cupom cobre (todas, se não tem produtos)."""
+        linhas = list(linhas)
+        ids = set(self.produtos.values_list("pk", flat=True))
+        if not ids:
+            return linhas
+        return [linha for linha in linhas if linha.produto_id in ids]
+
+    def base_elegivel(self, linhas) -> Decimal:
+        """Quanto do carrinho entra na conta do cupom, já com desconto de assinatura."""
+        return sum((linha.total for linha in self.linhas_elegiveis(linhas)), Decimal("0"))
+
+    def calcular_carrinho(self, linhas) -> Decimal:
+        return self.calcular(self.base_elegivel(linhas))
 
     def calcular(self, subtotal: Decimal) -> Decimal:
         if not self.vigente() or subtotal < self.valor_minimo:

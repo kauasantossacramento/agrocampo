@@ -93,6 +93,9 @@
           <input type="text" name="cupom" value="{{ carrinho.cupom.codigo|default:'' }}" placeholder="Tem um cupom de desconto?">
           <button type="submit" class="btn btn--ghost nowrap">Aplicar</button>
         </form>
+        {% if carrinho.cupom and not carrinho.desconto_cupom %}
+          <p class="xs muted" style="margin-top:var(--s-2)">O cupom {{ carrinho.cupom.codigo }} não se aplica aos itens do carrinho agora.</p>
+        {% endif %}
       </div>
 
       {# --------------------------------------------------- RESUMO #}

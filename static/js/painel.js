@@ -212,6 +212,69 @@
     });
   }
 
+  /* Cupom em % só para o produto aberto no wizard. Os campos não têm name:
+     não entram no envio do produto nem no rascunho; o cupom é criado na hora,
+     por fetch, e já aparece na lista. */
+  function prepararCupomProduto(raiz) {
+    const caixa = $('[data-cupom-produto]', raiz);
+    if (!caixa || !caixa.dataset.url) return;
+    const novo = $('[data-cupom-novo]', caixa);
+    const abrir = $('[data-cupom-abrir]', caixa);
+    const aviso = $('[data-cupom-aviso]', caixa);
+    const padrao = aviso.textContent;
+    const campoPct = $('[data-cupom-percentual]', caixa);
+    const campoCodigo = $('[data-cupom-codigo]', caixa);
+    const campoData = $('[data-cupom-validade]', caixa);
+    const criar = $('[data-cupom-criar]', caixa);
+
+    function avisar(texto, cor) { aviso.textContent = texto || padrao; aviso.style.color = cor || ''; }
+
+    abrir.addEventListener('click', function () {
+      novo.hidden = false; abrir.hidden = true; campoPct.focus();
+    });
+    $('[data-cupom-cancelar]', caixa).addEventListener('click', function () {
+      novo.hidden = true; abrir.hidden = false; avisar('');
+    });
+    [campoPct, campoCodigo, campoData].forEach(function (c) {
+      c.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); criar.click(); }   // não salva o produto
+      });
+    });
+
+    criar.addEventListener('click', async function () {
+      const pct = campoPct.value.trim();
+      if (!pct) { avisar('Informe o desconto em %.', 'var(--red)'); campoPct.focus(); return; }
+      criar.disabled = true;
+      avisar('Criando…');
+      try {
+        const corpo = new FormData();
+        corpo.append('percentual', pct);
+        corpo.append('codigo', campoCodigo.value.trim());
+        corpo.append('valido_ate', campoData.value);
+        const r = await fetch(caixa.dataset.url, {
+          method: 'POST', body: corpo,
+          headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf() },
+        });
+        const d = await r.json();
+        if (!d.ok) { avisar(d.erro || 'Não consegui criar o cupom.', 'var(--red)'); return; }
+        const item = document.createElement('li');
+        const codigo = document.createElement('code');
+        codigo.textContent = d.codigo;
+        item.appendChild(codigo);
+        item.appendChild(document.createTextNode(' · ' + d.percentual + '% · ' + d.validade));
+        $('[data-cupom-lista]', caixa).prepend(item);
+        campoPct.value = ''; campoCodigo.value = ''; campoData.value = '';
+        novo.hidden = true; abrir.hidden = false;
+        avisar('');
+        toast('Cupom ' + d.codigo + ' criado: ' + d.percentual + '% neste produto.', 'success');
+      } catch (e) {
+        avisar('Sem conexão agora.', 'var(--red)');
+      } finally {
+        criar.disabled = false;
+      }
+    });
+  }
+
   /* Barra de progresso do envio. Vive no rodapé do modal e some no fim —
      com ou sem erro. */
   function mostrarProgresso(wizard) {
@@ -278,6 +341,7 @@
 
     prepararCamposLivres(wizard);
     prepararAutogrow(wizard);
+    prepararCupomProduto(wizard);
 
     const novasFotos = [];   // File[] ainda não enviados
     const removidas = [];    // ids de ProdutoImagem marcados para apagar

@@ -24,6 +24,7 @@ urlpatterns = [
     path("produtos/novo/salvar/", views.produto_salvar, name="produto_salvar_novo"),
     path("produtos/<int:produto_id>/form/", views.produto_form, name="produto_form"),
     path("produtos/<int:produto_id>/salvar-wizard/", views.produto_salvar, name="produto_salvar"),
+    path("produtos/<int:produto_id>/cupom/", views.produto_cupom, name="produto_cupom"),
     path("fotos/<int:imagem_id>/remover/", views.produto_remover_foto, name="produto_remover_foto"),
     path("configuracoes/<str:secao>/salvar/", views.salvar_config, name="salvar_config"),
     path("provedores/<int:provedor_id>/salvar/", views.salvar_provedor, name="salvar_provedor"),

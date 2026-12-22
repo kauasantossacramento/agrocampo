@@ -210,9 +210,10 @@ class CupomForm(_EstilizadoMixin, forms.ModelForm):
     class Meta:
         model = Cupom
         fields = ("codigo", "descricao", "tipo", "valor", "valor_minimo",
-                  "usos_maximos", "valido_de", "valido_ate", "ativo")
+                  "usos_maximos", "valido_de", "valido_ate", "produtos", "ativo")
         widgets = {
             "codigo": forms.TextInput(attrs={"placeholder": "BEMVINDO10", "autocapitalize": "characters"}),
+            "produtos": forms.CheckboxSelectMultiple(attrs={"class": "lista-produtos-banner"}),
             "valor": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
             "valor_minimo": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
             "valido_de": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
@@ -224,6 +225,22 @@ class CupomForm(_EstilizadoMixin, forms.ModelForm):
         for campo in ("valido_de", "valido_ate"):
             self.fields[campo].input_formats = ["%Y-%m-%dT%H:%M"]
         self.fields["usos_maximos"].help_text = "0 = ilimitado."
+
+        from apps.catalog.models import Produto
+
+        # os já escolhidos continuam na lista mesmo se saírem da loja,
+        # para salvar o cupom não apagar a escolha sem ninguém ver
+        atuais = self.instance.produtos.all() if self.instance.pk else Produto.objects.none()
+        self.fields["produtos"].queryset = (
+            Produto.objects.publicados() | Produto.objects.filter(pk__in=atuais)
+        ).distinct().order_by("nome")
+        self.fields["produtos"].required = False
+        self.fields["produtos"].label = "Vale só para estes produtos"
+        self.fields["produtos"].help_text = (
+            "Deixe tudo desmarcado para o cupom valer no carrinho inteiro. "
+            "Marcando produtos, o desconto é calculado só sobre eles (todas as "
+            "apresentações), e o valor mínimo também conta só esses itens."
+        )
 
 
 class CidadeForm(_EstilizadoMixin, forms.ModelForm):
@@ -817,6 +834,8 @@ SECOES: dict[str, Secao] = {
             ("Desconto", lambda o: (f"{o.valor:.0f}%" if o.tipo == "percentual"
                                     else f"R$ {o.valor:.2f}")),
             ("Mínimo", lambda o: f"R$ {o.valor_minimo:.2f}"),
+            ("Vale para", lambda o: (lambda n: f"{n} produto{'s' if n > 1 else ''}" if n
+                                     else "Carrinho inteiro")(o.produtos.count())),
             ("Usos", lambda o: f"{o.usos}/{o.usos_maximos or '∞'}"),
             ("Vigente", lambda o: o.vigente()),
         ],

@@ -58,8 +58,8 @@ class Carrinho(TimeStampedModel):
 
     @property
     def desconto_cupom(self) -> Decimal:
-        base = self.subtotal - self.desconto_assinatura
-        return self.cupom.calcular(base) if self.cupom else Decimal("0")
+        # cupom por produto desconta só sobre os itens dele
+        return self.cupom.calcular_carrinho(self.linhas) if self.cupom else Decimal("0")
 
     @property
     def base_para_frete(self) -> Decimal:

@@ -1791,6 +1791,13 @@
 .lista-produtos-banner { max-height: 280px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
 .lista-produtos-banner label { display: flex; gap: var(--s-3); align-items: center; min-height: 44px; padding: var(--s-2) var(--s-3); cursor: pointer; }
 .lista-produtos-banner input { flex: none; }
+/* cupom do produto, dentro do wizard */
+.cupom-produto { margin-top: var(--s-5); padding: var(--s-4); border: 1px dashed var(--line); border-radius: var(--r-md); }
+.cupom-produto__topo { display: flex; justify-content: space-between; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.cupom-produto__lista { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-1); font-size: var(--fs-sm); }
+.cupom-produto__lista:empty { display: none; }
+.cupom-produto__novo { margin-top: var(--s-3); }
+@media (max-width: 640px) { .cupom-produto__novo .grid--3 { grid-template-columns: 1fr; } }
 @media (max-width: 620px) {
   .ofertas-grade { grid-template-columns: 1fr; gap: var(--s-3); }
   .ofertas-grade--1 .ofertas-grade__item img { aspect-ratio: 16 / 9; }

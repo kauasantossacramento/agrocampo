@@ -230,10 +230,20 @@ def aplicar_cupom(request):
     cupom = Cupom.objects.filter(codigo=codigo).first()
     if not cupom or not cupom.vigente():
         return _resposta(request, carrinho, "Cupom inválido ou expirado.", ok=False)
-    if cupom.calcular(carrinho.subtotal) <= 0:
+    linhas = list(carrinho.linhas)
+    if cupom.por_produto and not cupom.linhas_elegiveis(linhas):
+        nomes = list(cupom.produtos.order_by("nome").values_list("nome", flat=True)[:3])
+        resto = cupom.produtos.count() - len(nomes)
+        lista = ", ".join(nomes) + (f" e mais {resto}" if resto > 0 else "")
         return _resposta(
             request, carrinho,
-            f"Este cupom vale para compras acima de R$ {cupom.valor_minimo}.", ok=False,
+            f"Este cupom vale só para: {lista}. Coloque um deles no carrinho.", ok=False,
+        )
+    if cupom.calcular_carrinho(linhas) <= 0:
+        alvo = "nos produtos do cupom" if cupom.por_produto else "em compras"
+        return _resposta(
+            request, carrinho,
+            f"Este cupom vale {alvo} acima de R$ {cupom.valor_minimo}.", ok=False,
         )
 
     carrinho.cupom = cupom

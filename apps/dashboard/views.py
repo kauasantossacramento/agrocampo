@@ -642,6 +642,7 @@ def _contexto_wizard(form, produto):
         "linhas_existentes": LinhaProduto.objects.order_by("ordem", "nome"),
         "especies_existentes": Especie.objects.order_by("nome"),
         "unidades_existentes": Produto.UNIDADES_SUGERIDAS,
+        "cupons_produto": (produto.cupons.order_by("-criado_em") if produto else []),
     }
 
 
@@ -1220,6 +1221,70 @@ def _modelos_do_cadastro_rapido():
         "linhas": (LinhaProduto, "linha"),
         "especies": (Especie, "animal"),
     }
+
+
+@operador_requerido
+@require_POST
+def produto_cupom(request, produto_id):
+    """Cria, de dentro do cadastro do produto, um cupom em % só para ele.
+
+    Usa o mesmo Cupom do carrinho: o código aparece também na aba Cupons,
+    onde dá para editar limite de usos, mínimo e incluir outros produtos.
+    """
+    from datetime import datetime, time
+
+    from django.utils.text import slugify
+
+    from apps.orders.models import Cupom
+
+    produto = get_object_or_404(Produto, pk=produto_id)
+
+    try:
+        percentual = Decimal((request.POST.get("percentual") or "").replace(",", "."))
+    except InvalidOperation:
+        percentual = Decimal("0")
+    if not (Decimal("0") < percentual <= Decimal("100")):
+        return JsonResponse({"ok": False, "erro": "Informe um desconto entre 1% e 100%."},
+                            status=400)
+    percentual = percentual.quantize(Decimal("0.01"))
+
+    codigo = "".join(c for c in (request.POST.get("codigo") or "").upper() if c.isalnum())[:40]
+    if codigo and len(codigo) < 3:
+        return JsonResponse({"ok": False, "erro": "Use um código com pelo menos 3 letras."},
+                            status=400)
+    if codigo and Cupom.objects.filter(codigo=codigo).exists():
+        return JsonResponse({"ok": False, "erro": f"Já existe um cupom {codigo}. Escolha outro código."},
+                            status=400)
+    if not codigo:
+        # sem código digitado: a primeira palavra do produto + o desconto
+        raiz = (slugify(produto.nome).split("-")[0] or "CUPOM").upper()[:12]
+        base = f"{raiz}{percentual.normalize():f}".replace(".", "")
+        codigo, n = base, 2
+        while Cupom.objects.filter(codigo=codigo).exists():
+            codigo, n = f"{base}{n}", n + 1
+
+    valido_ate = None
+    data = request.POST.get("valido_ate") or ""
+    if data:
+        try:
+            dia = datetime.strptime(data, "%Y-%m-%d").date()
+        except ValueError:
+            return JsonResponse({"ok": False, "erro": "Data de validade inválida."}, status=400)
+        if dia < timezone.localdate():
+            return JsonResponse({"ok": False, "erro": "A validade já passou."}, status=400)
+        valido_ate = timezone.make_aware(datetime.combine(dia, time(23, 59, 59)))
+
+    cupom = Cupom.objects.create(
+        codigo=codigo, tipo=Cupom.Tipo.PERCENTUAL, valor=percentual,
+        descricao=f"{percentual.normalize():f}% em {produto.nome}"[:160],
+        valido_ate=valido_ate,
+    )
+    cupom.produtos.add(produto)
+    return JsonResponse({
+        "ok": True, "codigo": cupom.codigo, "percentual": f"{percentual.normalize():f}",
+        "validade": (f"até {timezone.localtime(valido_ate):%d/%m/%Y}" if valido_ate
+                     else "sem data para acabar"),
+    })
 
 
 @operador_requerido

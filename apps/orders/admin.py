@@ -56,6 +56,7 @@ class CupomAdmin(admin.ModelAdmin):
     list_display = ("codigo", "tipo", "valor", "valor_minimo", "usos", "usos_maximos", "ativo")
     list_filter = ("tipo", "ativo")
     search_fields = ("codigo",)
+    filter_horizontal = ("produtos",)
 
 
 @admin.register(EventoPedido)

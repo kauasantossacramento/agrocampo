@@ -143,6 +143,51 @@
       <span class="help">Com data preenchida, a home mostra o contador regressivo.</span>
     </div>
 
+    {# cupom em % só deste produto; os campos não têm name: não vão com o produto #}
+    <div class="cupom-produto" data-cupom-produto
+         {% if produto %}data-url="{% url 'dashboard:produto_cupom' produto.pk %}"{% endif %}>
+      <div class="cupom-produto__topo">
+        <strong>Cupom de desconto deste produto</strong>
+        {% if produto %}
+          <button type="button" class="btn btn--ghost btn--sm" data-cupom-abrir>+ Criar cupom</button>
+        {% endif %}
+      </div>
+      {% if produto %}
+        <ul class="cupom-produto__lista" data-cupom-lista>
+          {% for c in cupons_produto %}
+            <li><code>{{ c.codigo }}</code> · {% if c.tipo == "percentual" %}{{ c.valor|floatformat:"-2" }}%{% else %}R$ {{ c.valor|floatformat:2 }}{% endif %}
+              {% if not c.vigente %}<span class="muted">(encerrado)</span>{% elif c.valido_ate %}<span class="muted">até {{ c.valido_ate|date:"d/m/Y" }}</span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+        <div class="cupom-produto__novo" data-cupom-novo hidden>
+          <div class="grid grid--3" style="gap:var(--s-3)">
+            <div class="field">
+              <label for="cupom-percentual">Desconto (%) *</label>
+              <input id="cupom-percentual" type="number" min="1" max="100" step="0.5"
+                     inputmode="decimal" placeholder="10" data-cupom-percentual>
+            </div>
+            <div class="field">
+              <label for="cupom-codigo">Código</label>
+              <input id="cupom-codigo" type="text" maxlength="40" autocapitalize="characters"
+                     placeholder="Ex.: LEPECID10" data-cupom-codigo>
+            </div>
+            <div class="field">
+              <label for="cupom-validade">Válido até</label>
+              <input id="cupom-validade" type="date" data-cupom-validade>
+            </div>
+          </div>
+          <div class="row" style="gap:var(--s-2);margin-top:var(--s-3);align-items:center">
+            <button type="button" class="btn btn--primary btn--sm" data-cupom-criar>Criar cupom</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-cupom-cancelar>Cancelar</button>
+            <span class="help" data-cupom-aviso>Código vazio = a loja cria um. Validade vazia = não acaba.</span>
+          </div>
+        </div>
+        <span class="help">O cliente digita o código no carrinho e o desconto vale só para este produto.</span>
+      {% else %}
+        <span class="help">Salve o produto primeiro; depois, ao editar, aparece o botão para criar o cupom.</span>
+      {% endif %}
+    </div>
+
     <hr class="divider">
 
     <label class="switch-row" style="margin-bottom:var(--s-3)">
