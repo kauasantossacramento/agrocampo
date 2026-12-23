@@ -30,6 +30,7 @@ PEDE_HUMANO = re.compile(
     r"\b(falar|conversar|chamar?|quero|preciso)\b.{0,25}\b(humano|atendente|pessoa|"
     r"algu[eé]m|vendedor|funcion[aá]rio)\b", re.I)
 ACAO_COMPRAR = re.compile(r"\[\[\s*COMPRAR\s+codigo=([\w-]+)\s+qtd=(\d+)(?:\s+assinar=(\d+))?\s*\]\]", re.I)
+SAUDACAO = re.compile(r"\b(oi+|ol[aá]|opa|e a[ií]|bom\s+dia|boa\s+(tarde|noite)|tudo\s+(bem|bom)|obrigad[oa]|valeu|por\s+favor|blz|beleza|ok|sim|n[aã]o|ajuda|me\s+ajuda|silvinha)\b", re.I)
 MAX_PRODUTOS = 8          # produtos por resposta no contexto
 LIMITE_POR_HORA = 40      # perguntas por sessão/hora — segura custo e abuso
 PALAVRAS_IGNORADAS = {
@@ -377,6 +378,28 @@ def responder(*, sessao: str, pergunta: str, historico: list[dict],
     return resposta
 
 
+def _cartao(p: Produto) -> dict:
+    foto = p.foto_principal
+    return {
+        "slug": p.slug, "nome": p.nome, "url": p.get_absolute_url(),
+        "preco": f"R$ {p.preco_atual:.2f}".replace(".", ","),
+        "a_partir": p.tem_variacoes, "foto": foto.url if foto else "",
+        "em_estoque": p.em_estoque,
+    }
+
+
+def produtos_da_busca(pergunta: str, limite: int = 4) -> list[dict]:
+    """Só os produtos que a busca do site achou para a pergunta (sem os mais
+    vendidos de reserva). Serve para a Silvinha responder "tem golden?" mesmo
+    com a IA fora do ar."""
+    # "bom dia", "oi, tudo bem?" não são busca: sem isso "dia" achava ração
+    limpa = SAUDACAO.sub(" ", pergunta or "")
+    if len(re.findall(r"[a-zà-ú0-9]{3,}", limpa.lower())) == 0:
+        return []
+    achados = [p for p in produtos_relacionados(limpa) if getattr(p, "_pontos", 0)]
+    return [_cartao(p) for p in achados[:limite]]
+
+
 def produtos_citados(texto: str):
     """Produtos cujo link aparece na resposta viram cartões com foto.
 
@@ -410,13 +433,7 @@ def produtos_citados(texto: str):
         p = encontrados.get(slug)
         if not p:
             continue
-        foto = p.foto_principal
-        cartoes.append({
-            "slug": p.slug, "nome": p.nome, "url": p.get_absolute_url(),
-            "preco": f"R$ {p.preco_atual:.2f}".replace(".", ","),
-            "a_partir": p.tem_variacoes, "foto": foto.url if foto else "",
-            "em_estoque": p.em_estoque,
-        })
+        cartoes.append(_cartao(p))
     if not cartoes:
         return texto, []
     def _tira(m):
@@ -493,8 +510,20 @@ def _resposta_sem_ia(config, indisponivel=False) -> str:
 
 
 def _sem_ia(texto, pergunta) -> dict:
-    """Sem IA, quem pediu gente vai direto para a fila; os outros ganham o botão."""
+    """Sem IA, quem pediu gente vai direto para a fila; os outros ganham o botão.
+
+    Se a pergunta cita produto ("tem golden?", "vitagold"), a busca do site
+    responde no lugar da IA: o cliente vê os cartões e pode comprar.
+    """
     if PEDE_HUMANO.search(pergunta or ""):
         return {"texto": "Claro! Vou chamar um atendente da loja para falar com você aqui.",
                 "ok": False, "acao": {"tipo": "atendente", "resumo": pergunta[:200]}}
+    try:
+        produtos = produtos_da_busca(pergunta)
+    except Exception:          # a reserva nunca pode derrubar a resposta
+        produtos = []
+    if produtos:
+        return {"texto": "Encontrei estes produtos na loja para você. Toque para ver "
+                         "preço e tamanhos — ou, se preferir, eu chamo um atendente.",
+                "ok": False, "produtos": produtos, "oferecer_atendente": True}
     return {"texto": texto, "ok": False, "oferecer_atendente": True}
