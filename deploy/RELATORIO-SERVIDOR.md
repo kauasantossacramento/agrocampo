@@ -656,3 +656,9 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - Backup: `backups/antes-cupom-produto-20261222.sql.gz`. Migração `orders.0008_cupom_por_produto` (lista de produtos no cupom; vazia = carrinho inteiro). Recriados web e cron.
 - Painel › Cupons: campo "Vale só para estes produtos" e coluna "Vale para". Editar produto › Preço: botão "+ Criar cupom" (% só para aquele produto).
 - Criado a pedido do lojista: `SIMPARIC10`, 10%, sem validade, só para "Lepecid Br Spray 400ml - Ouro Fino" (pk 282). Conferido com carrinho de teste desfeito: 2 Lepecid + 1 Simparic → R$ 3,00 de desconto, só no Lepecid.
+
+## 23/12/2026 — Anos de mercado e Silvinha sem IA (commit 03b641c)
+
+- A pedido do lojista: `SiteConfig.ano_fundacao` 2012 → 1992; a home mostra "34 anos de mercado". Só dado, sem deploy.
+- Desde 11:12 o Gemini recusa toda pergunta: 429 "exceeded its monthly spending cap" (limite de gasto do projeto no AI Studio). A loja usou só 15 perguntas em 30 dias; o limite é da conta dona da chave e precisa ser aumentado lá.
+- Enquanto isso, a Silvinha responde as perguntas de produto pela busca do site (cartões + botão de atendente). Backup: `backups/antes-silvinha-busca-20261223.sql.gz`. Sem migração. Recriados web e cron. Conferido em produção com transação desfeita.
