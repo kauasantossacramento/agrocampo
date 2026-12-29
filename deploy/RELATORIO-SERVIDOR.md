@@ -670,3 +670,19 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - Pedidos antigos com R$ 24,90 e ainda não pagos: PED-26550228 e PED-26842283 (Boa Vista do Tupim, correto) e PED-26312004 (São Félix, Valença; deveria ser grátis).
 - Parcelas (Cielo): `faixas_parcelas = "50=2, 250=3"`, máximo 3, todas sem juros. Abaixo de R$ 50, só à vista. Editável em Painel › Configurações. O servidor limita as parcelas pela faixa.
 - Backups: `antes-frete-guaibim-20261229`, `antes-parcelas-20261229`. Migração `payments.0006_faixas_parcelas`.
+
+## 29/12/2026 (tarde) — Frete a combinar, não finalizadas, "Separado", som (444ab41, 64ad381)
+
+- Cidade fora da lista: frete a combinar (não mais R$ 24,90 genérico). Carrinho e pedido iguais.
+- Valença: aviso "Entrega grátis em Valença, no mesmo dia." (antes falava em sextas).
+- PED-26312004: frete de R$ 24,90 retirado (Valença é grátis) → R$ 145,00.
+- Telefone: +55 do celular era cortado em 11 dígitos. Corrigido no campo e no servidor.
+  Jonathan (users 9, 10, 13 e 3 pedidos) recuperado para (47) 98479-4413 pelos outros cadastros dele.
+  Manoel (55) 75988-1848 e Josemary (55) 75988-0134 sem fonte para recuperar.
+- Endereço 7 (Manoel) refeito: Rua Manoel Garrincha, 26 · Boa Vista do Tupim/BA · 46850-000;
+  PED-26842283 e PED-26550228 ficaram com frete a combinar (108,00 e 54,00).
+- Painel › Não finalizadas; status "Separado" (migração orders 0009); som de pedido novo.
+- Estorno parcial reconfirmava o pedido (webhook cielo.25): guarda `ja_confirmado`;
+  pagamento 39 voltou a estorno_parcial.
+- SiteConfig.whatsapp = 557599796559; balão de dúvidas independe de whatsapp_contato_ativo.
+- Backups: antes-frete-a-combinar-20261229, antes-separado-20261229. Testes: 603 + novos OK.
