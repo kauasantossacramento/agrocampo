@@ -662,3 +662,11 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - A pedido do lojista: `SiteConfig.ano_fundacao` 2012 → 1992; a home mostra "34 anos de mercado". Só dado, sem deploy.
 - Desde 11:12 o Gemini recusa toda pergunta: 429 "exceeded its monthly spending cap" (limite de gasto do projeto no AI Studio). A loja usou só 15 perguntas em 30 dias; o limite é da conta dona da chave e precisa ser aumentado lá.
 - Enquanto isso, a Silvinha responde as perguntas de produto pela busca do site (cartões + botão de atendente). Backup: `backups/antes-silvinha-busca-20261223.sql.gz`. Sem migração. Recriados web e cron. Conferido em produção com transação desfeita.
+
+## 29/12/2026 — Frete de Guaibim e parcelas por valor (commits e1af3c1, 792c869, d13ec5b)
+
+- Caso: PED-26652634 (Guaibim) pagou R$ 24,90 de frete (valor genérico) no lugar de R$ 10. O cliente deixou "Não está na lista" e escreveu Guaibim na rua. **Estorno parcial de R$ 14,90 feito pela Cielo** (pagamento 39, a pedido do lojista), com evento no pedido.
+- Correção: o endereço reconhece a cidade atendida pelo texto (lugar específico vence a sede; CEP de fora, no campo ou escrito na rua, não reconhece). Sem reconhecer, o formulário exige escolher a cidade ou marcar "Minha cidade não está na lista". Os 5 endereços sem cidade foram revistos: 4 ligados (2 Guaibim, 2 Valença), 1 de Boa Vista do Tupim ficou sem cidade, como deve.
+- Pedidos antigos com R$ 24,90 e ainda não pagos: PED-26550228 e PED-26842283 (Boa Vista do Tupim, correto) e PED-26312004 (São Félix, Valença; deveria ser grátis).
+- Parcelas (Cielo): `faixas_parcelas = "50=2, 250=3"`, máximo 3, todas sem juros. Abaixo de R$ 50, só à vista. Editável em Painel › Configurações. O servidor limita as parcelas pela faixa.
+- Backups: `antes-frete-guaibim-20261229`, `antes-parcelas-20261229`. Migração `payments.0006_faixas_parcelas`.
