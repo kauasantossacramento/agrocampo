@@ -16,7 +16,7 @@
           <p class="xs muted" style="margin:2px 0 0">{{ pedido.email_cliente }}{% if pedido.telefone_cliente %} · {{ pedido.telefone_cliente }}{% endif %}</p>
         </div>
         <span class="badge
-          {% if pedido.status == 'aprovado' or pedido.status == 'entregue' %}badge--green
+          {% if pedido.status == 'aprovado' or pedido.status == 'entregue' or pedido.status == 'separado' %}badge--green
           {% elif pedido.status == 'recusado' or pedido.status == 'cancelado' %}badge--red
           {% elif pedido.status == 'enviado' %}badge--teal
           {% elif pedido.status == 'em_separacao' %}badge--blue
@@ -171,7 +171,17 @@
             <svg width="15" height="15"><use href="#i-pacote"></use></svg>Enviar para separação
           </button>
         </form>
-      {% elif pedido.status == 'em_separacao' %}
+      {% elif pedido.status == 'em_separacao' or pedido.status == 'separado' %}
+        {% if pedido.status == 'em_separacao' %}
+        <form method="post" action="{% url 'dashboard:separado' pedido.numero %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--green btn--block" style="background:var(--green);color:#fff">
+            <svg width="15" height="15"><use href="#i-check"></use></svg>Marcar como separado
+          </button>
+        </form>
+        {% else %}
+        <p class="small" style="margin:0 0 var(--s-2);color:var(--green-deep)"><strong>✓ Separado.</strong> O cliente já vê o selo verde.</p>
+        {% endif %}
         <form method="post" action="{% url 'dashboard:enviar' pedido.numero %}" class="stack" style="gap:var(--s-2)">
           {% csrf_token %}
           <input type="text" name="rastreio" placeholder="Código de rastreio (opcional)">

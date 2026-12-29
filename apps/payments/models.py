@@ -529,6 +529,17 @@ class Pagamento(TimeStampedModel):
         return self.status == self.Status.PAGO
 
     @property
+    def ja_confirmado(self):
+        """Já foi pago alguma vez — com ou sem devolução depois.
+
+        Depois de um estorno parcial a Cielo continua dizendo "pago"; sem
+        esta guarda o site confirmava o pedido de novo, repetia os avisos e
+        apagava o "estornado parcialmente" (PED-26652634, 29/12/2026).
+        """
+        return self.status in {self.Status.PAGO, self.Status.ESTORNO_PARCIAL,
+                               self.Status.ESTORNADO} or bool(self.valor_estornado)
+
+    @property
     def valor_estornavel(self) -> Decimal:
         return (self.valor_capturado or self.valor) - self.valor_estornado
 

@@ -23,7 +23,7 @@
      data-atd-encerrar="{% url 'assistant:atendimento_encerrar' %}"
      {% if request.session.atendimento_id %}data-atd-ativo="1"{% endif %}
      {% if pedido_chat %}data-pedido="{{ pedido_chat.numero }}"
-       {% if pedido_chat.status in 'pago aprovado em_separacao enviado entregue' %}data-pedido-feito="1"{% endif %}
+       {% if pedido_chat.status in 'pago aprovado em_separacao separado enviado entregue' %}data-pedido-feito="1"{% endif %}
        {% if pedido_chat.frete_a_combinar %}data-frete-combinar="{{ pedido_chat.localidade_entrega }}"{% endif %}
      {% endif %}>
   {% comment %}

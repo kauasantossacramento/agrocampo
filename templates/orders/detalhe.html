@@ -13,7 +13,7 @@
       <p>Feito em {{ pedido.criado_em|date:"d/m/Y \à\s H:i" }}</p>
     </div>
     <span class="badge
-      {% if pedido.status == 'aprovado' or pedido.status == 'entregue' %}badge--green
+      {% if pedido.status == 'aprovado' or pedido.status == 'entregue' or pedido.status == 'separado' %}badge--green
       {% elif pedido.status == 'recusado' or pedido.status == 'cancelado' %}badge--red
       {% elif pedido.status == 'enviado' %}badge--teal
       {% elif pedido.status == 'em_separacao' %}badge--blue
@@ -21,6 +21,19 @@
       {{ pedido.get_status_display }}
     </span>
   </div>
+
+  {% if pedido.status in 'pago aprovado em_separacao separado enviado entregue' %}
+    {# o avanço do pedido: cada etapa feita fica verde #}
+    {% with s=pedido.status %}
+    <ol class="passos-pedido" aria-label="Andamento do pedido">
+      <li class="is-feito"><span class="passos-pedido__ico"><svg width="14" height="14"><use href="#i-check"></use></svg></span>Pago</li>
+      <li class="{% if s == 'pago' or s == 'aprovado' or s == 'em_separacao' %}is-atual{% else %}is-feito{% endif %}"><span class="passos-pedido__ico">{% if s == 'pago' or s == 'aprovado' or s == 'em_separacao' %}2{% else %}<svg width="14" height="14"><use href="#i-check"></use></svg>{% endif %}</span>Em separação</li>
+      <li class="{% if s == 'separado' or s == 'enviado' or s == 'entregue' %}is-feito{% endif %}"><span class="passos-pedido__ico">{% if s == 'separado' or s == 'enviado' or s == 'entregue' %}<svg width="14" height="14"><use href="#i-check"></use></svg>{% else %}3{% endif %}</span>Separado</li>
+      <li class="{% if s == 'enviado' or s == 'entregue' %}is-feito{% endif %}"><span class="passos-pedido__ico">{% if s == 'enviado' or s == 'entregue' %}<svg width="14" height="14"><use href="#i-check"></use></svg>{% else %}4{% endif %}</span>Saiu para entrega</li>
+      <li class="{% if s == 'entregue' %}is-feito{% endif %}"><span class="passos-pedido__ico">{% if s == 'entregue' %}<svg width="14" height="14"><use href="#i-check"></use></svg>{% else %}5{% endif %}</span>Entregue</li>
+    </ol>
+    {% endwith %}
+  {% endif %}
 
   {% if user.convidado %}
     <div class="alert alert--info" style="margin-bottom:var(--s-5)">
@@ -105,14 +118,24 @@
     </div>
 
   {# ================================================= PEDIDO APROVADO #}
-  {% elif pedido.status == 'pago' or pedido.status == 'aprovado' or pedido.status == 'em_separacao' %}
+  {% elif pedido.status == 'pago' or pedido.status == 'aprovado' or pedido.status == 'em_separacao' or pedido.status == 'separado' %}
     <div class="card card--pad center" data-reveal="scale">
       {% load static %}
+      {% if pedido.status == 'separado' %}
+        <div class="selo-separado" aria-hidden="true">
+          <svg width="34" height="34" class="check-anim"><use href="#i-check"></use></svg>
+        </div>
+        <h2 style="font-size:var(--fs-xl)">Pedido separado!</h2>
+        <p class="lead" style="max-width:440px;margin:var(--s-3) auto var(--s-5)">
+          Os seus produtos já estão separados e o pedido sai para entrega em breve.
+        </p>
+      {% else %}
       <img src="{% static 'img/silvinha/comemorando.webp' %}" alt="" class="silvinha-comemora" loading="lazy">
       <h2 style="font-size:var(--fs-xl)">Pagamento confirmado!</h2>
       <p class="lead" style="max-width:440px;margin:var(--s-3) auto var(--s-5)">
         Recebemos o seu pagamento e já estamos separando os produtos do seu pedido.
       </p>
+      {% endif %}
       {% if estorno and estorno.status == 'recusado' %}
         <div class="alert alert--error" style="text-align:left;max-width:440px;margin:0 auto var(--s-4)">
           <svg width="16" height="16"><use href="#i-alerta"></use></svg>

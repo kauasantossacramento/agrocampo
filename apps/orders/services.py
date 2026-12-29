@@ -232,6 +232,28 @@ def recusar_pedido(pedido: Pedido, lojista, motivo="Produto sem estoque") -> Ped
 
 
 @transaction.atomic
+def marcar_separado(pedido: Pedido, lojista) -> Pedido:
+    """A loja terminou de separar: o cliente vê o selo verde e recebe aviso."""
+    pedido.mudar_status(
+        Pedido.Status.SEPARADO,
+        autor=lojista,
+        titulo="Pedido separado",
+        descricao="Os produtos já estão separados e o pedido sai para entrega em breve.",
+    )
+    notificar(
+        destinatario=pedido.usuario,
+        tipo=Notificacao.Tipo.GERAL,
+        nivel=Notificacao.Nivel.SUCESSO,
+        titulo="Seu pedido foi separado",
+        mensagem=f"Pedido {pedido.numero} pronto. Avisamos quando sair para entrega.",
+        link=pedido.get_absolute_url(),
+        pedido=pedido,
+        email=True,
+    )
+    return pedido
+
+
+@transaction.atomic
 def marcar_enviado(pedido: Pedido, lojista, codigo_rastreio="") -> Pedido:
     pedido.codigo_rastreio = codigo_rastreio
     pedido.save(update_fields=["codigo_rastreio"])

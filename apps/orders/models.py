@@ -41,6 +41,9 @@ class Pedido(TimeStampedModel):
         AGUARDANDO_APROVACAO = "aguardando_aprovacao", "Aguardando aprovação do lojista"
         APROVADO = "aprovado", "Aprovado"
         EM_SEPARACAO = "em_separacao", "Em separação"
+        # 29/12/2026: a loja marca quando terminou de separar, e o cliente
+        # vê o avanço com um selo verde
+        SEPARADO = "separado", "Separado"
         ENVIADO = "enviado", "Enviado"
         ENTREGUE = "entregue", "Entregue"
         RECUSADO = "recusado", "Recusado pelo lojista"
@@ -61,7 +64,8 @@ class Pedido(TimeStampedModel):
         # de 04/11/2026 devolveu o valor e o pedido ficou "em separação",
         # porque esta transição não existia.
         Status.APROVADO: {Status.EM_SEPARACAO, Status.CANCELADO, Status.ESTORNADO},
-        Status.EM_SEPARACAO: {Status.ENVIADO, Status.CANCELADO, Status.ESTORNADO},
+        Status.EM_SEPARACAO: {Status.SEPARADO, Status.ENVIADO, Status.CANCELADO, Status.ESTORNADO},
+        Status.SEPARADO: {Status.ENVIADO, Status.CANCELADO, Status.ESTORNADO},
         Status.ENVIADO: {Status.ENTREGUE, Status.ESTORNADO},
         Status.ENTREGUE: {Status.ESTORNADO},
         Status.RECUSADO: {Status.ESTORNADO, Status.CANCELADO},
@@ -71,7 +75,7 @@ class Pedido(TimeStampedModel):
 
     STATUS_ABERTOS = {
         Status.PAGO, Status.AGUARDANDO_APROVACAO, Status.APROVADO,
-        Status.EM_SEPARACAO, Status.ENVIADO,
+        Status.EM_SEPARACAO, Status.SEPARADO, Status.ENVIADO,
     }
 
     numero = models.CharField(max_length=20, unique=True, editable=False, db_index=True)

@@ -14,7 +14,7 @@
               <p class="xs muted" style="margin:2px 0 0">{{ pedido.criado_em|date:"d/m/Y" }} · {{ pedido.quantidade_itens }} item{{ pedido.quantidade_itens|pluralize:"ns" }}</p>
             </div>
             <span class="badge
-              {% if pedido.status == 'aprovado' or pedido.status == 'entregue' %}badge--green
+              {% if pedido.status == 'aprovado' or pedido.status == 'entregue' or pedido.status == 'separado' %}badge--green
               {% elif pedido.status == 'recusado' or pedido.status == 'cancelado' %}badge--red
               {% elif pedido.status == 'enviado' %}badge--teal
               {% elif pedido.status == 'em_separacao' %}badge--blue

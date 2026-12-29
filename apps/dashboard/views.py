@@ -261,6 +261,20 @@ def decidir_estorno(request, numero):
 
 @operador_requerido
 @require_POST
+def separado(request, numero):
+    from apps.orders.services import marcar_separado
+
+    pedido = get_object_or_404(Pedido, numero=numero)
+    try:
+        marcar_separado(pedido, request.user)
+        messages.success(request, f"{pedido.numero} marcado como separado. O cliente foi avisado.")
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect(request.META.get("HTTP_REFERER", "dashboard:painel"))
+
+
+@operador_requerido
+@require_POST
 def enviar(request, numero):
     pedido = get_object_or_404(Pedido, numero=numero)
     try:
@@ -620,6 +634,30 @@ def configuracoes(request):
             "metricas": _metricas(),
         },
     )
+
+
+@operador_requerido
+def pedidos_novos(request):
+    """Pedidos pagos desde o último aviso — o painel toca o som com isto.
+
+    `inicio=1` (a primeira consulta da página) só devolve o ponto de
+    partida, para não tocar som de pedido antigo.
+    """
+    qs = Notificacao.objects.filter(
+        publico=Notificacao.Publico.LOJISTA, tipo=Notificacao.Tipo.PEDIDO_NOVO
+    )
+    ultimo = qs.order_by("-id").values_list("id", flat=True).first() or 0
+    try:
+        depois = int(request.GET.get("depois") or 0)
+    except ValueError:
+        depois = 0
+    novos = []
+    if request.GET.get("inicio") != "1":
+        novos = [
+            {"titulo": n.titulo, "mensagem": n.mensagem, "link": n.link}
+            for n in qs.filter(id__gt=depois).order_by("id")[:10]
+        ]
+    return JsonResponse({"ultimo": ultimo, "novos": novos})
 
 
 @operador_requerido

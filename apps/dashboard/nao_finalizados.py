@@ -38,7 +38,8 @@ def _telefone(texto) -> dict:
 
 
 def _whatsapp(digitos: str, texto: str) -> str:
-    if len(digitos) not in (10, 11):
+    # número cortado abriria conversa com outra pessoa
+    if len(digitos) not in (10, 11) or digitos.startswith("55"):
         return ""
     return f"https://wa.me/55{digitos}?text={quote(texto)}"
 

@@ -76,13 +76,20 @@
     <div class="row row--between panel__topo" style="margin-bottom:var(--s-6);flex-wrap:wrap;gap:var(--s-3)">
       <h1 style="font-size:var(--fs-xl)">{% block painel_heading %}Pedidos{% endblock %}</h1>
 
+      <div class="row" style="gap:var(--s-2)">
+      {% if user.e_operador %}
+        <span data-som-pedidos data-url="{% url 'dashboard:pedidos_novos' %}">
+          <button type="button" class="btn btn--ghost btn--sm som-pedidos" data-som-botao aria-pressed="true"
+                  title="Toca um som quando entra pedido pago. Clique para ligar ou desligar.">
+            <span aria-hidden="true">🔔</span> <span data-som-rotulo>Som ligado</span>
+          </button>
+        </span>
+      {% endif %}
       <div class="dropdown" data-dropdown>
         <button class="btn btn--ghost btn--sm" data-dropdown-trigger>
           <svg width="15" height="15"><use href="#i-sino"></use></svg>
           Notificações
-          {% if notificacoes_nao_lidas %}
-            <span class="badge badge--sale">{{ notificacoes_nao_lidas }}</span>
-          {% endif %}
+          <span class="badge badge--sale" data-notif-selo {% if not notificacoes_nao_lidas %}hidden{% endif %}>{{ notificacoes_nao_lidas|default:0 }}</span>
         </button>
         <div class="dropdown__panel" data-dropdown-panel>
           {% for n in notificacoes %}
@@ -106,6 +113,7 @@
           {% endif %}
         </div>
       </div>
+      </div>
     </div>
 
     {% block painel_content %}{% endblock %}
@@ -115,4 +123,5 @@
 
 {% block scripts %}
 <script src="{% static 'js/painel.js' %}" defer></script>
+<script src="{% static 'js/som-pedidos.js' %}" defer></script>
 {% endblock %}

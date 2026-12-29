@@ -36,7 +36,7 @@
           <td data-rotulo="Pagamento" class="small">{{ p.pagamento_atual.get_metodo_display|default:"—" }}</td>
           <td data-rotulo="Status">
             <span class="badge
-              {% if p.status == 'aprovado' or p.status == 'entregue' %}badge--green
+              {% if p.status == 'aprovado' or p.status == 'entregue' or p.status == 'separado' %}badge--green
               {% elif p.status == 'recusado' or p.status == 'cancelado' %}badge--red
               {% elif p.status == 'enviado' %}badge--teal
               {% elif p.status == 'em_separacao' %}badge--blue

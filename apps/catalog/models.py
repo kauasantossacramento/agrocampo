@@ -924,6 +924,7 @@ class Produto(TimeStampedModel, SluggedModel):
             pedido__status__in=[
                 Pedido.Status.APROVADO,
                 Pedido.Status.EM_SEPARACAO,
+                Pedido.Status.SEPARADO,
                 Pedido.Status.ENVIADO,
                 Pedido.Status.ENTREGUE,
             ],

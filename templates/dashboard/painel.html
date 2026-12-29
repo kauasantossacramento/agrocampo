@@ -29,7 +29,7 @@
             <td data-rotulo="Pagamento" class="small">{{ p.pagamento_atual.get_metodo_display|default:"—" }}</td>
             <td data-rotulo="Status">
               <span class="badge
-                {% if p.status == 'aprovado' or p.status == 'entregue' %}badge--green
+                {% if p.status == 'aprovado' or p.status == 'entregue' or p.status == 'separado' %}badge--green
                 {% elif p.status == 'recusado' or p.status == 'cancelado' %}badge--red
                 {% elif p.status == 'enviado' %}badge--teal
                 {% elif p.status == 'em_separacao' %}badge--blue
@@ -79,7 +79,17 @@
               <svg width="14" height="14"><use href="#i-pacote"></use></svg>Enviar para separação
             </button>
           </form>
-        {% elif selecionado.status == 'em_separacao' %}
+        {% elif selecionado.status == 'em_separacao' or selecionado.status == 'separado' %}
+          {% if selecionado.status == 'em_separacao' %}
+          <div style="margin-top:var(--s-5)">
+          <form method="post" action="{% url 'dashboard:separado' selecionado.numero %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--green btn--block btn--sm" style="background:var(--green);color:#fff">
+            <svg width="15" height="15"><use href="#i-check"></use></svg>Marcar como separado
+          </button>
+        </form>
+        </div>
+          {% endif %}
           <form method="post" action="{% url 'dashboard:enviar' selecionado.numero %}" class="stack" style="margin-top:var(--s-5);gap:var(--s-2)">
             {% csrf_token %}
             <input type="text" name="rastreio" placeholder="Código de rastreio (opcional)">

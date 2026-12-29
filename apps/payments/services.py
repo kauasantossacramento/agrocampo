@@ -468,7 +468,7 @@ def processar_webhook(evento: EventoWebhook) -> EventoWebhook:
         return evento
 
     novo_status = dados.get("status")
-    if novo_status == Pagamento.Status.PAGO and not pagamento.liquidado:
+    if novo_status == Pagamento.Status.PAGO and not pagamento.ja_confirmado:
         pagamento.marcar_pago(referencia, "Confirmado pelo adquirente.")
         if dados.get("e2e_id"):
             pagamento.pix_e2e_id = dados["e2e_id"]
@@ -503,7 +503,7 @@ def sincronizar(pagamento: Pagamento) -> Pagamento:
         resultado = get_gateway(pagamento.provedor).consultar(pagamento)
     except ErroGateway:
         return pagamento
-    if resultado.status == Pagamento.Status.PAGO and not pagamento.liquidado:
+    if resultado.status == Pagamento.Status.PAGO and not pagamento.ja_confirmado:
         pagamento.marcar_pago(resultado.referencia_externa)
         if resultado.pix_e2e_id and not pagamento.pix_e2e_id:
             pagamento.pix_e2e_id = resultado.pix_e2e_id

@@ -14,9 +14,9 @@ from apps.orders.models import Pedido
 
 # Pedidos que estão fisicamente a caminho de sair (ou já na rua).
 STATUS_NA_RUA = {
-    "separacao": [Pedido.Status.EM_SEPARACAO],
+    "separacao": [Pedido.Status.EM_SEPARACAO, Pedido.Status.SEPARADO],
     "enviado": [Pedido.Status.ENVIADO],
-    "todos": [Pedido.Status.EM_SEPARACAO, Pedido.Status.ENVIADO],
+    "todos": [Pedido.Status.EM_SEPARACAO, Pedido.Status.SEPARADO, Pedido.Status.ENVIADO],
 }
 
 

@@ -503,6 +503,22 @@ class SiteConfig(TimeStampedModel):
         return f"https://wa.me/{numero}" if numero else ""
 
     @property
+    def whatsapp_balao_url(self):
+        """Botão flutuante "dúvidas": vale só com número e o balão ligado.
+
+        Independe de `whatsapp_contato_ativo` (29/12/2026): a loja quis o
+        botão para dúvidas, mas o resto (frete a combinar, avisos do pedido)
+        continua pelo chat do site.
+        """
+        from urllib.parse import quote
+
+        numero = "".join(c for c in self.whatsapp if c.isdigit())
+        if not (self.whatsapp_flutuante and numero):
+            return ""
+        base = f"https://wa.me/{numero}"
+        return f"{base}?text={quote(self.whatsapp_mensagem)}" if self.whatsapp_mensagem else base
+
+    @property
     def whatsapp_url_com_mensagem(self):
         from urllib.parse import quote
 

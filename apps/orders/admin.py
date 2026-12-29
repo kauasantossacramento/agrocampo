@@ -39,6 +39,7 @@ class PedidoAdmin(admin.ModelAdmin):
             "aguardando_aprovacao": "#E2A100",
             "aprovado": "#2F9E44",
             "em_separacao": "#2F6FB0",
+            "separado": "#2F9E44",
             "enviado": "#0E8074",
             "entregue": "#1F6B31",
             "recusado": "#D62B20",
