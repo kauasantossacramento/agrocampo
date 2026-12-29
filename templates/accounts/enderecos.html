@@ -67,6 +67,7 @@
               <span class="error-text">{{ form.cidade_atendida.errors|join:" " }}</span>
             {% endif %}
           </div>
+          <label class="switch-row" style="margin-bottom:var(--s-3)">{{ form.fora_da_lista }} {{ form.fora_da_lista.label }}</label>
           <div class="field">
             <label for="{{ form.localidade.id_for_label }}">{{ form.localidade.label }}</label>
             {{ form.localidade }}

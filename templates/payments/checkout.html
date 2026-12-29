@@ -63,7 +63,7 @@
                 <svg width="17" height="17" style="color:var(--blue)"><use href="#i-cartao"></use></svg>
                 Cartão de crédito
               </span>
-              <span class="option__desc">Em até {{ provedor.parcelas_sem_juros }}x sem juros.</span>
+              <span class="option__desc">{% with ultima=parcelas|last %}{% if ultima and ultima.parcelas > 1 %}Em até {{ ultima.parcelas }}x{% if ultima.sem_juros %} sem juros{% endif %}.{% else %}À vista. {{ provedor.resumo_parcelas }}.{% endif %}{% endwith %}</span>
             </span>
           </label>
 

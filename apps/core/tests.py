@@ -402,7 +402,7 @@ class RetornoAoCheckoutTests(TestCase):
                 "apelido": "Casa", "destinatario": "Comprador", "cep": "17300-000",
                 "logradouro": "Rua A", "numero": "10", "complemento": "",
                 "bairro": "Centro", "cidade": "Dois Córregos", "uf": "SP",
-                "referencia": "", "next": checkout,
+                "referencia": "", "next": checkout, "fora_da_lista": "on",
             },
         )
         self.assertEqual(resposta.status_code, 302)

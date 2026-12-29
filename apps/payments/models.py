@@ -229,6 +229,12 @@ class ProvedorPagamento(TimeStampedModel):
     valor_minimo_parcela = models.DecimalField(
         max_digits=10, decimal_places=2, default=Decimal("30.00")
     )
+    faixas_parcelas = models.CharField(
+        "parcelas por valor da compra", max_length=120, blank=True,
+        help_text="Ex.: 50=2, 250=3 — a partir de R$ 50 até 2x; a partir de R$ 250 "
+                  "até 3x; abaixo de R$ 50, só à vista. Vazio = usa o valor mínimo "
+                  "da parcela.",
+    )
 
     captura_automatica = models.BooleanField(
         default=True,
@@ -400,12 +406,44 @@ class ProvedorPagamento(TimeStampedModel):
             metodos.append(Pagamento.Metodo.BOLETO)
         return metodos
 
+    def faixas(self) -> list[tuple[Decimal, int]]:
+        """ "50=2, 250=3" → [(50, 2), (250, 3)]; o que não entende, ignora."""
+        import re
+
+        faixas = []
+        for valor, vezes in re.findall(r"(\d+(?:[.,]\d{1,2})?)\s*[=:]\s*(\d+)",
+                                       self.faixas_parcelas or ""):
+            faixas.append((Decimal(valor.replace(",", ".")), int(vezes)))
+        return sorted(faixas)
+
+    def maximo_parcelas(self, total: Decimal) -> int:
+        faixas = self.faixas()
+        if not faixas:
+            return self.parcelas_maximas
+        vezes = max([n for limite, n in faixas if total >= limite] or [1])
+        return max(1, min(vezes, self.parcelas_maximas))
+
+    @property
+    def resumo_parcelas(self) -> str:
+        """O texto da vitrine: "Até 3x sem juros a partir de R$ 250"."""
+        faixas = self.faixas()
+        maior = min(self.parcelas_sem_juros, self.parcelas_maximas)
+        if not faixas:
+            return f"Até {maior}x sem juros"
+        limite, vezes = max(faixas, key=lambda f: (min(f[1], self.parcelas_maximas), -f[0]))
+        vezes = min(vezes, self.parcelas_maximas)
+        juros = " sem juros" if vezes <= self.parcelas_sem_juros else ""
+        return f"Até {vezes}x{juros} a partir de R$ {limite:.0f}"
+
     def parcelas_disponiveis(self, total: Decimal):
-        """Opções de parcelamento válidas para um total, respeitando o mínimo."""
+        """Opções de parcelamento válidas para um total, respeitando o mínimo
+        (ou as faixas por valor da compra, quando a loja definiu)."""
         opcoes = []
-        for n in range(1, self.parcelas_maximas + 1):
+        maximo = self.maximo_parcelas(total)
+        por_faixa = bool(self.faixas())
+        for n in range(1, maximo + 1):
             valor = (total / n).quantize(Decimal("0.01"))
-            if n > 1 and valor < self.valor_minimo_parcela:
+            if n > 1 and not por_faixa and valor < self.valor_minimo_parcela:
                 break
             opcoes.append(
                 {"parcelas": n, "valor": valor, "sem_juros": n <= self.parcelas_sem_juros}

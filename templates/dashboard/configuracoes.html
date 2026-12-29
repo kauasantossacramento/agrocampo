@@ -394,6 +394,11 @@
               {{ form_provedor.valor_minimo_parcela }}
               <span class="help">Abaixo disso a loja não oferece mais parcelas.</span>
             </div>
+            <div class="field">
+              <label>Parcelas por valor da compra</label>
+              {{ form_provedor.faixas_parcelas }}
+              <span class="help">{{ form_provedor.faixas_parcelas.help_text }}</span>
+            </div>
           </div>
         </div>
 

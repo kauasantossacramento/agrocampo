@@ -20,6 +20,8 @@ def _endereco(**extra):
         "cep": "45400-000", "logradouro": "Rua das Flores", "numero": "10",
         "complemento": "", "bairro": "Centro", "cidade": "Valença", "uf": "BA",
         "referencia": "", "lembrar": "on",
+        # Valença não existe na base de teste: endereço fora da lista de cidades
+        "fora_da_lista": "on",
     }
     dados.update(extra)
     return dados

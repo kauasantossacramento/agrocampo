@@ -90,6 +90,11 @@ class PerfilForm(forms.ModelForm):
 class EnderecoForm(forms.ModelForm):
     """Endereço com escolha da cidade atendida — é o que define o frete."""
 
+    fora_da_lista = forms.BooleanField(
+        label="Minha cidade não está na lista — a loja confirma o frete comigo",
+        required=False,
+    )
+
     class Meta:
         model = Endereco
         exclude = ("usuario",)
@@ -107,10 +112,10 @@ class EnderecoForm(forms.ModelForm):
         atendidas = Cidade.objects.atendidas()
         self.fields["cidade_atendida"].queryset = atendidas
         self.fields["cidade_atendida"].label = "Cidade de entrega"
-        self.fields["cidade_atendida"].empty_label = "Escolha a cidade (ou: não está na lista)"
+        self.fields["cidade_atendida"].empty_label = "Escolha a cidade de entrega"
         self.fields["cidade_atendida"].help_text = (
-            "Escolha a sua cidade. Se ela não estiver aqui, ainda combinamos a "
-            "entrega com você pelo chat do site."
+            "É ela que define o frete. Se a sua cidade não aparece, marque a "
+            "opção logo abaixo e a loja confirma a entrega com você."
         )
 
         self.fields["localidade"].queryset = Localidade.objects.filter(
@@ -126,6 +131,7 @@ class EnderecoForm(forms.ModelForm):
         if not atendidas.exists():
             self.fields.pop("cidade_atendida", None)
             self.fields.pop("localidade", None)
+            self.fields.pop("fora_da_lista", None)
 
     def clean(self):
         dados = super().clean()
@@ -136,6 +142,25 @@ class EnderecoForm(forms.ModelForm):
                 "localidade",
                 f"{localidade.nome} fica em {localidade.cidade.nome}, não em {cidade.nome}.",
             )
+        # sem cidade escolhida, o frete caía no valor genérico (R$ 24,90 em
+        # Guaibim, que é R$ 10, em 29/12): agora a loja reconhece pelo que foi
+        # escrito, e se não reconhecer, pede para escolher em vez de cobrar errado
+        if "cidade_atendida" in self.fields and not cidade:
+            from apps.shipping.models import reconhecer_cidade
+
+            cidade = reconhecer_cidade(
+                cidade=dados.get("cidade", ""), bairro=dados.get("bairro", ""),
+                logradouro=dados.get("logradouro", ""),
+                complemento=dados.get("complemento", ""), cep=dados.get("cep", ""),
+            )
+            if cidade:
+                dados["cidade_atendida"] = cidade
+            elif not dados.get("fora_da_lista"):
+                self.add_error(
+                    "cidade_atendida",
+                    "Escolha na lista a cidade de entrega — é ela que define o frete. "
+                    "Se a sua não aparece, marque “Minha cidade não está na lista”.",
+                )
         # a cidade escolhida manda no texto do endereço: é ela que a loja entrega
         if cidade:
             dados["cidade"] = cidade.nome

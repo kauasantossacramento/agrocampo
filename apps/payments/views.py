@@ -90,7 +90,12 @@ def checkout(request, numero):
                     "cvv": request.POST["cartao_cvv"],
                     "cpf_titular": request.POST.get("cartao_cpf", ""),
                 },
-                parcelas=int(request.POST.get("parcelas", 1)),
+                # nunca mais parcelas do que a loja oferece para esse valor,
+                # mesmo que o formulário venha alterado
+                parcelas=min(
+                    max(1, int(request.POST.get("parcelas", 1) or 1)),
+                    provedor.maximo_parcelas(pedido.total),
+                ),
                 # compra rápida nunca guarda cartão, nem se o POST pedir
                 salvar_cartao=not request.user.convidado and (
                     request.POST.get("salvar_cartao") == "1" or pedido.tem_recorrencia

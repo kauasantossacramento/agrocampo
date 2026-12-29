@@ -53,3 +53,37 @@ class ReconhecerCidadeTests(TestCase):
     def test_cidade_desconhecida_fica_sem(self):
         e = self._endereco(cidade="Salvador", cep="40000-000")
         self.assertIsNone(e.cidade_atendida)
+
+
+class FormularioCidadeTests(TestCase):
+    """O formulário não deixa mais o frete cair no valor genérico por descuido."""
+
+    def setUp(self):
+        Cidade.objects.all().delete()
+        self.valenca = Cidade.objects.create(nome="Valença", uf="BA", sede=True, frete=Decimal("0"))
+        self.guaibim = Cidade.objects.create(nome="Guaibim", uf="BA", frete=Decimal("10"))
+
+    def _form(self, **extra):
+        from apps.accounts.forms import EnderecoForm
+
+        dados = {"apelido": "Casa", "destinatario": "Cliente", "cep": "45400-000",
+                 "logradouro": "Rua da torre (centro Guaibim)", "numero": "s/n",
+                 "bairro": "Centro", "cidade": "Valença", "uf": "BA"}
+        dados.update(extra)
+        return EnderecoForm(data=dados)
+
+    def test_sem_escolher_reconhece_guaibim(self):
+        form = self._form()
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["cidade_atendida"], self.guaibim)
+
+    def test_nao_reconhecida_pede_para_escolher(self):
+        form = self._form(logradouro="Rua A", cidade="Salvador", cep="40000-000")
+        self.assertFalse(form.is_valid())
+        self.assertIn("cidade_atendida", form.errors)
+
+    def test_fora_da_lista_marcado_segue(self):
+        form = self._form(logradouro="Rua A", cidade="Salvador", cep="40000-000",
+                          fora_da_lista="on")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsNone(form.cleaned_data["cidade_atendida"])

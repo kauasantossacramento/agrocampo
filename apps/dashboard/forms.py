@@ -436,6 +436,7 @@ class ProvedorPagamentoForm(_EstilizadoMixin, forms.ModelForm):
             "cielo_query_url_sandbox", "cielo_query_url_producao",
             "aceita_cartao", "aceita_pix", "aceita_boleto",
             "parcelas_maximas", "parcelas_sem_juros", "valor_minimo_parcela",
+            "faixas_parcelas",
             "captura_automatica", "soft_descriptor", "pix_expira_em_minutos",
             "timeout_segundos",
         )
@@ -449,6 +450,7 @@ class ProvedorPagamentoForm(_EstilizadoMixin, forms.ModelForm):
             "pagarme_webhook_senha": forms.PasswordInput(render_value=True),
             "valor_minimo_parcela": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
             "soft_descriptor": forms.TextInput(attrs={"maxlength": 22}),
+            "faixas_parcelas": forms.TextInput(attrs={"placeholder": "50=2, 250=3"}),
         }
 
     def __init__(self, *args, **kwargs):

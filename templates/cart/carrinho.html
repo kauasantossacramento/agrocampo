@@ -193,8 +193,10 @@
           {% endif %}
 
           <p class="xs muted" style="margin-block:var(--s-2) var(--s-4)">
-            ou <strong style="color:var(--ink)">{{ provedor.parcelas_sem_juros }}x de
-            R$ {% widthratio carrinho.total provedor.parcelas_sem_juros 1 %}</strong> sem juros no cartão
+            {% with ultima=parcelas|last %}{% if ultima and ultima.parcelas > 1 %}
+            ou <strong style="color:var(--ink)">{{ ultima.parcelas }}x de
+            R$ {{ ultima.valor|floatformat:2 }}</strong>{% if ultima.sem_juros %} sem juros{% endif %} no cartão
+            {% else %}{{ provedor.resumo_parcelas }} no cartão{% endif %}{% endwith %}
           </p>
 
           {% if carrinho.abaixo_do_minimo %}
