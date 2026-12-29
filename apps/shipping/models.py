@@ -287,8 +287,11 @@ def reconhecer_cidade(*, cidade="", bairro="", logradouro="", complemento="", ce
     """
     import re
 
-    digitos = re.sub(r"\D", "", cep or "")
-    if digitos and not digitos.startswith("45"):
+    # o CEP do campo e qualquer CEP escrito no endereço ("…Boa Vista do
+    # Tupim, BA, 46850-000" com 45400-000 no campo): um de fora, e não reconhece
+    texto_todo = " ".join([cep or "", logradouro or "", complemento or "", bairro or "", cidade or ""])
+    ceps = [re.sub(r"\D", "", c) for c in re.findall(r"\b\d{5}-?\d{3}\b", texto_todo)]
+    if any(not c.startswith("45") for c in ceps):
         return None
     cidades = sorted(Cidade.objects.atendidas(), key=lambda c: -len(c.nome))
     if not cidades:

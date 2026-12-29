@@ -41,6 +41,11 @@ class ReconhecerCidadeTests(TestCase):
         e = self._endereco(cep="46850-000", logradouro="R Manoel Garrincha - Boa Vista do Tupim")
         self.assertIsNone(e.cidade_atendida)
 
+    def test_cep_de_fora_escrito_na_rua_tambem_conta(self):
+        e = self._endereco(cep="45400-000",
+                           logradouro="R Manoel Garrincha, 26 - Boa Vista do Tupim, BA, 46850-000")
+        self.assertIsNone(e.cidade_atendida)
+
     def test_escolha_do_cliente_e_mantida(self):
         e = self._endereco(cidade_atendida=self.valenca, logradouro="Rua do Guaibim")
         self.assertEqual(e.cidade_atendida, self.valenca)
