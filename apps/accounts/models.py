@@ -161,6 +161,16 @@ class Endereco(TimeStampedModel):
         return " · ".join(partes)
 
     def save(self, *args, **kwargs):
+        if not self.cidade_atendida_id:
+            # quem não escolhe a cidade na lista ainda paga o frete certo
+            from apps.shipping.models import reconhecer_cidade
+
+            achada = reconhecer_cidade(
+                cidade=self.cidade, bairro=self.bairro, logradouro=self.logradouro,
+                complemento=self.complemento, cep=self.cep,
+            )
+            if achada:
+                self.cidade_atendida = achada
         super().save(*args, **kwargs)
         if self.padrao:
             Endereco.objects.filter(usuario=self.usuario).exclude(pk=self.pk).update(

@@ -107,7 +107,7 @@ class EnderecoForm(forms.ModelForm):
         atendidas = Cidade.objects.atendidas()
         self.fields["cidade_atendida"].queryset = atendidas
         self.fields["cidade_atendida"].label = "Cidade de entrega"
-        self.fields["cidade_atendida"].empty_label = "Não está na lista"
+        self.fields["cidade_atendida"].empty_label = "Escolha a cidade (ou: não está na lista)"
         self.fields["cidade_atendida"].help_text = (
             "Escolha a sua cidade. Se ela não estiver aqui, ainda combinamos a "
             "entrega com você pelo chat do site."

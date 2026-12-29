@@ -268,6 +268,45 @@ class RegraEntrega(TimeStampedModel):
         return self.titulo
 
 
+def _sem_acento(texto: str) -> str:
+    import unicodedata
+
+    texto = unicodedata.normalize("NFKD", texto or "")
+    return "".join(c for c in texto if not unicodedata.combining(c)).lower()
+
+
+def reconhecer_cidade(*, cidade="", bairro="", logradouro="", complemento="", cep=""):
+    """A cidade atendida que o cliente escreveu mas não escolheu na lista.
+
+    Em 29/12 um cliente de Guaibim deixou "Não está na lista", escreveu
+    "Valença / Centro" e "Guaibim" na rua, e pagou o frete genérico
+    (R$ 24,90) no lugar dos R$ 10 de Guaibim. Aqui o lugar mais específico
+    citado (Guaibim, Cajaíba, Morro de São Paulo…) vence a cidade sede, e
+    o campo cidade sozinho ("Valença") leva à sede. CEP de fora da região
+    (não começa com 45) não é reconhecido: a loja confirma com o cliente.
+    """
+    import re
+
+    digitos = re.sub(r"\D", "", cep or "")
+    if digitos and not digitos.startswith("45"):
+        return None
+    cidades = sorted(Cidade.objects.atendidas(), key=lambda c: -len(c.nome))
+    if not cidades:
+        return None
+
+    def cita(texto, c):
+        return re.search(rf"\b{re.escape(_sem_acento(c.nome))}\b", _sem_acento(texto))
+
+    detalhe = " ".join([logradouro or "", complemento or "", bairro or ""])
+    for c in cidades:
+        if not c.sede and cita(detalhe, c):
+            return c
+    for c in cidades:
+        if cita(cidade, c):
+            return c
+    return None
+
+
 def calcular_frete(endereco, subtotal: Decimal) -> dict:
     """Frete de um endereço. Devolve valor, prazo e avisos.
 
