@@ -686,3 +686,6 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
   pagamento 39 voltou a estorno_parcial.
 - SiteConfig.whatsapp = 557599796559; balão de dúvidas independe de whatsapp_contato_ativo.
 - Backups: antes-frete-a-combinar-20261229, antes-separado-20261229. Testes: 603 + novos OK.
+- da636a7: aviso ao entrar no site (SiteConfig.aviso_entrada_*, migração core 0037), 1x/dia por
+  visitante, botão do WhatsApp; fora do checkout, Pix e painel. Backup antes-aviso-entrada-20261229.
+  Corrigido teste do WhatsApp desligado, que falhava desde 64ad381 por causa do botão de dúvidas.
