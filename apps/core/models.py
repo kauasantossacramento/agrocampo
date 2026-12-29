@@ -263,6 +263,20 @@ class SiteConfig(TimeStampedModel):
         default="Olá! Vim pelo site e gostaria de tirar uma dúvida.",
         help_text="Texto já preenchido quando o cliente abre a conversa.",
     )
+    # aviso ao entrar no site (29/12/2026): catálogo ainda sendo completado
+    aviso_entrada_ativo = models.BooleanField("mostrar aviso ao entrar no site", default=True)
+    aviso_entrada_titulo = models.CharField(
+        "título do aviso", max_length=80, blank=True, default="Nossa loja está crescendo!",
+    )
+    aviso_entrada_texto = models.TextField(
+        "texto do aviso", blank=True,
+        default=(
+            "Estamos colocando os produtos no site aos poucos — a loja recebe "
+            "novidades todos os dias. Se não encontrar o que procura, fale com a "
+            "gente pelo WhatsApp: a gente confere e separa para você."
+        ),
+        help_text="Aparece uma vez por dia para cada visitante. Mudou o texto, aparece de novo para todos.",
+    )
 
 
     # ------------------------------------ WhatsApp automático (WhatsApp Web)

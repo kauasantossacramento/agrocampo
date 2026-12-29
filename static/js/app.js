@@ -1027,6 +1027,40 @@
     });
   }
 
+  /* ------------------------------------------ aviso ao entrar no site
+     Uma vez por dia por visitante; espera o pop-up de promoção fechar
+     para não abrir dois de uma vez. Ao fechar, o botão do WhatsApp pulsa
+     para mostrar onde ele fica. */
+  function iniciarAvisoEntrada() {
+    const modal = $('[data-aviso-entrada]');
+    if (!modal) return;
+    const chave = 'agrocampo_aviso_' + modal.dataset.avisoEntrada;
+    const hoje = new Date().toISOString().slice(0, 10);
+    try { if (localStorage.getItem(chave) === hoje) return; } catch (e) { /* segue */ }
+
+    const aoTeclar = (e) => { if (e.key === 'Escape') fechar(); };
+    function fechar() {
+      modal.classList.remove('is-aberto');
+      setTimeout(() => { modal.hidden = true; }, 250);
+      document.removeEventListener('keydown', aoTeclar);
+      try { localStorage.setItem(chave, hoje); } catch (e) { /* aba privada */ }
+      const zap = $('.zap');
+      if (zap) { zap.classList.add('zap--destaque'); setTimeout(() => zap.classList.remove('zap--destaque'), 4200); }
+    }
+    function abrir() {
+      const promo = $('[data-promo-modal]');
+      if (promo && !promo.hidden) { setTimeout(abrir, 800); return; }
+      modal.hidden = false;
+      requestAnimationFrame(() => modal.classList.add('is-aberto'));
+      document.addEventListener('keydown', aoTeclar);
+      const b = $('button[data-aviso-fechar]', modal);
+      if (b) b.focus();
+    }
+    $$('[data-aviso-fechar]', modal).forEach((b) => b.addEventListener('click', fechar));
+    modal.addEventListener('click', (e) => { if (e.target === modal) fechar(); });
+    setTimeout(abrir, 1500);
+  }
+
   function iniciarPixPolling() {
     const caixa = $('[data-pix-status]');
     if (!caixa) return;
@@ -1243,6 +1277,7 @@
     iniciarConvitePwa();
     iniciarBarraApp();
     iniciarPromoModal();
+    iniciarAvisoEntrada();
     iniciarInstalarApp();
   }
 

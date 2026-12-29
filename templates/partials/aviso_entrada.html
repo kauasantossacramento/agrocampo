@@ -1,0 +1,31 @@
+{% comment %}
+  Aviso ao entrar no site (pedido de 29/12/2026): o catálogo ainda está
+  sendo completado; quem não achar o produto chama a loja no WhatsApp pelo
+  botão flutuante. Uma vez por dia por visitante (app.js); texto novo no
+  painel aparece de novo para todos.
+{% endcomment %}
+{% if site.aviso_entrada_ativo and site.aviso_entrada_texto %}
+<div class="aviso-entrada" data-aviso-entrada="{{ site.aviso_entrada_texto|length }}-{{ site.aviso_entrada_texto|slice:':40'|slugify }}" hidden
+     role="dialog" aria-modal="true" aria-labelledby="aviso-entrada-titulo">
+  <div class="aviso-entrada__caixa">
+    <button type="button" class="aviso-entrada__fechar" data-aviso-fechar aria-label="Fechar">
+      <svg width="18" height="18" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+    <div class="aviso-entrada__ico" aria-hidden="true">🌱</div>
+    <h2 id="aviso-entrada-titulo">{{ site.aviso_entrada_titulo|default:"Nossa loja está crescendo!" }}</h2>
+    <p>{{ site.aviso_entrada_texto|linebreaksbr }}</p>
+    <div class="aviso-entrada__acoes">
+      {% if site.whatsapp_balao_url %}
+        <a href="{{ site.whatsapp_balao_url }}" target="_blank" rel="noopener" class="btn btn--whats btn--block" data-aviso-fechar>
+          <svg width="18" height="18" aria-hidden="true"><use href="#i-whatsapp"></use></svg>
+          Não achei o produto: chamar no WhatsApp
+        </a>
+      {% endif %}
+      <button type="button" class="btn btn--ghost btn--block" data-aviso-fechar>Entendi, quero ver a loja</button>
+    </div>
+    {% if site.whatsapp_balao_url %}
+      <p class="xs muted" style="margin:var(--s-3) 0 0">Depois, é só tocar no botão verde do WhatsApp no canto da tela.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

@@ -112,3 +112,24 @@ class BalaoWhatsappTests(BasePedido):
 
         self.assertEqual(_whatsapp("55759881848", "oi"), "")
         self.assertTrue(_whatsapp("75988184812", "oi"))
+
+
+class AvisoEntradaTests(BasePedido):
+    def test_aviso_aparece_na_loja_com_whatsapp_e_some_no_checkout(self):
+        from apps.core.models import SiteConfig
+
+        c = SiteConfig.load()
+        c.whatsapp = "557599796559"
+        c.save()
+        r = self.client.get("/")
+        self.assertContains(r, "data-aviso-entrada")
+        self.assertContains(r, "Não achei o produto: chamar no WhatsApp")
+        self.assertContains(r, "aos poucos")
+
+    def test_lojista_desliga(self):
+        from apps.core.models import SiteConfig
+
+        c = SiteConfig.load()
+        c.aviso_entrada_ativo = False
+        c.save()
+        self.assertNotContains(self.client.get("/"), "data-aviso-entrada")

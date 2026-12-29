@@ -1995,6 +1995,35 @@
 .pwa-convite--tira .btn { min-height: 34px; padding-inline: var(--s-4); border-radius: 999px; }
 
 /* ---- pop-up de promoção */
+/* aviso ao entrar no site */
+.aviso-entrada {
+  position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center;
+  padding: var(--s-4); background: rgba(20, 14, 10, .55);
+  opacity: 0; transition: opacity .25s ease;
+}
+.aviso-entrada[hidden] { display: none; }
+.aviso-entrada.is-aberto { opacity: 1; }
+.aviso-entrada__caixa {
+  position: relative; width: min(420px, 100%); background: var(--surface);
+  border-radius: var(--r-xl, 20px); padding: var(--s-6) var(--s-5) var(--s-5);
+  text-align: center; box-shadow: var(--sh-4);
+  transform: translateY(14px) scale(.97); transition: transform .3s var(--ease-spring);
+}
+.aviso-entrada.is-aberto .aviso-entrada__caixa { transform: none; }
+.aviso-entrada__ico { font-size: 40px; line-height: 1; margin-bottom: var(--s-3); }
+.aviso-entrada h2 { font-size: var(--fs-xl); margin: 0 0 var(--s-2); }
+.aviso-entrada p { color: var(--muted); margin: 0 0 var(--s-4); line-height: 1.55; }
+.aviso-entrada__acoes { display: grid; gap: var(--s-2); }
+.aviso-entrada__fechar {
+  position: absolute; top: var(--s-3); right: var(--s-3); width: 36px; height: 36px;
+  border-radius: 50%; display: grid; place-items: center; background: var(--cream-deep); color: var(--ink);
+}
+.zap--destaque { animation: zap-pulsa 1s ease-in-out 4; }
+@keyframes zap-pulsa {
+  0%, 100% { box-shadow: 0 6px 22px rgba(37, 211, 102, .42); }
+  50% { box-shadow: 0 0 0 14px rgba(37, 211, 102, .25), 0 6px 22px rgba(37, 211, 102, .5); }
+}
+
 .promo-modal {
   position: fixed; inset: 0; z-index: 1150;
   display: grid; place-items: center; padding: var(--s-4);

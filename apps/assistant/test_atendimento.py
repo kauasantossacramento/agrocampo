@@ -37,8 +37,18 @@ class WhatsAppDesligadoTests(TestCase):
         self.assertTrue(link_whatsapp("oi").startswith("https://wa.me/"))
 
     def test_pagina_inicial_sem_whatsapp(self):
+        # 29/12/2026: o botão flutuante de dúvidas é à parte; desligado, nada
+        self.config.whatsapp_flutuante = False
+        self.config.save()
         r = self.client.get("/")
         self.assertNotContains(r, "wa.me/")
+
+    def test_so_o_botao_de_duvidas_com_whatsapp_desligado(self):
+        self.config.whatsapp = "557599796559"
+        self.config.save()
+        html = self.client.get("/").content.decode()
+        self.assertIn('class="zap" href="https://wa.me/557599796559', html)
+        self.assertNotIn('aria-label="WhatsApp"', html)   # rodapé segue sem
 
     def test_silvinha_nao_oferece_whatsapp(self):
         instrucoes = services.montar_instrucoes("tem ração?")
