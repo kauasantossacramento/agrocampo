@@ -107,22 +107,11 @@ class Carrinho(TimeStampedModel):
 
     @property
     def frete(self) -> Decimal:
-        from apps.core.models import SiteConfig
-
+        # o mesmo valor que o pedido grava (orders.services usa entrega()):
+        # o carrinho nunca mostra um total diferente do que será cobrado
         if self.vazio:
             return Decimal("0")
-
-        entrega = self.entrega()
-        if entrega["cidade"]:
-            return entrega["valor"]
-
-        # nenhuma cidade cadastrada ainda: cai na regra global da loja
-        config = SiteConfig.load()
-        # limite 0 desliga o frete gratis; sem isso um carrinho de R$ 0,01
-        # ja sairia com frete gratis
-        if config.frete_gratis_acima_de and self.base_para_frete >= config.frete_gratis_acima_de:
-            return Decimal("0")
-        return config.frete_valor
+        return self.entrega()["valor"]
 
     @property
     def frete_gratis(self) -> bool:

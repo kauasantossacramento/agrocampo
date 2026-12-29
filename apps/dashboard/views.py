@@ -116,6 +116,24 @@ def painel(request):
 
 
 @operador_requerido
+def nao_finalizados(request):
+    """Pedidos não pagos e carrinhos esquecidos, com o contato de cada pessoa."""
+    from . import nao_finalizados as nf
+
+    mostrar_equipe = request.GET.get("equipe") == "1"
+    pessoas, da_equipe = nf.pedidos_nao_pagos(mostrar_equipe)
+    return render(request, "dashboard/nao_finalizados.html", {
+        "secao": "nao_finalizados",
+        "pessoas": pessoas,
+        "da_equipe": da_equipe,
+        "mostrar_equipe": mostrar_equipe,
+        "carrinhos": nf.carrinhos_esquecidos(mostrar_equipe),
+        "dias_carrinho": nf.DIAS_CARRINHO,
+        "metricas": _metricas(),
+    })
+
+
+@operador_requerido
 def pedidos(request):
     qs = Pedido.objects.select_related("usuario").prefetch_related("itens")
     status = request.GET.get("status")

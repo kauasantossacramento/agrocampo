@@ -1081,9 +1081,16 @@
           .replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2')
       )
     );
+    // o celular costuma preencher "+55 75 99999-9999": sem tirar o 55 do
+    // país, o corte em 11 dígitos comia o fim do número (pedidos de dez/2026)
+    const semPais = (v) => {
+      let d = digitos(v).slice(0, 13);
+      if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+      return d.slice(0, 11);
+    };
     $$('[data-mask="telefone"]').forEach((c) =>
       mascarar(c, (v) =>
-        digitos(v).slice(0, 11)
+        semPais(v)
           .replace(/(\d{2})(\d)/, '($1) $2')
           .replace(/(\d{5})(\d)/, '$1-$2')
       )

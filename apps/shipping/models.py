@@ -313,9 +313,10 @@ def reconhecer_cidade(*, cidade="", bairro="", logradouro="", complemento="", ce
 def calcular_frete(endereco, subtotal: Decimal) -> dict:
     """Frete de um endereço. Devolve valor, prazo e avisos.
 
-    Endereço sem cidade atendida cai no valor global — a loja avisa no
-    checkout que precisa confirmar a entrega por WhatsApp em vez de
-    silenciosamente cobrar um frete que não sabe cumprir.
+    A loja só cobra frete de tabela das cidades da lista. Endereço fora
+    dela fica com frete a combinar depois da compra (decisão de 29/12/2026):
+    antes caía num valor genérico de R$ 24,90, que já cobrou a mais de
+    quem mora em Guaibim e em Valença.
     """
     from apps.core.models import SiteConfig
 
@@ -325,16 +326,17 @@ def calcular_frete(endereco, subtotal: Decimal) -> dict:
 
     if not cidade:
         return {
-            "valor": config.frete_valor,
+            "valor": Decimal("0"),
             "cidade": None,
             "localidade": None,
             "atendida": False,
-            "a_combinar": False,
+            "a_combinar": True,
             "somente_centro": False,
             "prazo": None,
             "avisos": [
-                "Ainda não atendemos esta cidade automaticamente. "
-                "Finalize o pedido e a loja confirma a entrega com você."
+                "Esta cidade não está na nossa lista de entrega. O pedido fecha "
+                "sem o frete e a loja combina o valor e o dia com você "
+                + ("pelo WhatsApp." if whatsapp_visivel() else "pelo chat do site, depois da compra.")
             ],
         }
 

@@ -81,7 +81,9 @@ class User(AbstractUser):
         numero = "".join(c for c in self.telefone if c.isdigit())
         if not numero or not self.aceita_contato_whatsapp:
             return ""
-        if not numero.startswith("55"):
+        # 10/11 dígitos = DDD + número: sempre falta o 55 do país (o DDD 55,
+        # do RS, também começa com 55 e antes ficava sem ele)
+        if len(numero) <= 11:
             numero = "55" + numero
         return f"https://wa.me/{numero}"
 

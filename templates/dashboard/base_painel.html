@@ -27,6 +27,9 @@
     <a href="{% url 'dashboard:painel' %}" class="panel__link {% if secao == 'painel' %}is-active{% endif %}">
       <svg width="16" height="16"><use href="#i-pacote"></use></svg>Pedidos
     </a>
+    <a href="{% url 'dashboard:nao_finalizados' %}" class="panel__link {% if secao == 'nao_finalizados' %}is-active{% endif %}">
+      <svg width="16" height="16"><use href="#i-carrinho"></use></svg>Não finalizadas
+    </a>
     <a href="{% url 'dashboard:metricas' %}" class="panel__link {% if secao == 'metricas' %}is-active{% endif %}">
       <svg width="16" height="16"><use href="#i-grafico"></use></svg>Métricas
     </a>

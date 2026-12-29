@@ -1,0 +1,104 @@
+{% extends 'dashboard/base_painel.html' %}
+
+{% block painel_title %}Compras não finalizadas{% endblock %}
+{% block painel_heading %}Compras não finalizadas{% endblock %}
+
+{% block painel_content %}
+<p class="small muted" style="margin-bottom:var(--s-5)">
+  Quem fechou o pedido e não pagou, e quem deixou produtos no carrinho nos últimos {{ dias_carrinho }} dias.
+  Toque em <strong>WhatsApp</strong> para chamar a pessoa com a mensagem já escrita.
+</p>
+
+<h2 style="font-size:var(--fs-lg);margin-bottom:var(--s-3)">
+  Pedidos aguardando pagamento
+  <span class="badge badge--amber" style="vertical-align:middle">{{ pessoas|length }} pessoa{{ pessoas|length|pluralize }}</span>
+</h2>
+
+<div class="stack" style="gap:var(--s-4);margin-bottom:var(--s-8)">
+  {% for g in pessoas %}
+    <div class="card" style="padding:var(--s-4)" data-reveal>
+      <div class="row" style="justify-content:space-between;gap:var(--s-3);flex-wrap:wrap;align-items:flex-start">
+        <div>
+          <div class="strong" style="color:var(--ink)">{{ g.nome }}{% if g.equipe %} <span class="badge badge--gray">equipe da loja</span>{% endif %}</div>
+          <div class="small">
+            {% if g.telefone.texto %}{{ g.telefone.texto }}{% else %}<span class="muted">sem telefone</span>{% endif %}
+            {% if g.email %} · {{ g.email }}{% endif %}
+          </div>
+          {% if g.telefone.duvidoso %}
+            <div class="xs" style="color:var(--red)">Este número parece incompleto (o celular preencheu +55 e o site cortou o final). Confira antes de chamar{% if g.email %} ou use o e-mail{% endif %}.</div>
+          {% endif %}
+          {% if not g.aceita_whatsapp %}<div class="xs muted">Não autorizou contato pelo WhatsApp.</div>{% endif %}
+          {% if g.endereco %}<div class="xs muted">{{ g.endereco }}</div>{% endif %}
+        </div>
+        <div class="row" style="gap:var(--s-2);flex-wrap:wrap">
+          {% if g.whatsapp and g.aceita_whatsapp %}
+            <a href="{{ g.whatsapp }}" target="_blank" rel="noopener" class="btn btn--whats btn--sm">
+              <svg width="16" height="16"><use href="#i-whatsapp"></use></svg>WhatsApp
+            </a>
+          {% endif %}
+          {% if g.email %}
+            <a href="mailto:{{ g.email }}" class="btn btn--ghost btn--sm">E-mail</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:var(--s-3)">
+        <table class="data tabela-cartao">
+          <thead><tr><th>Pedido</th><th>Itens</th><th>Total</th><th>Pagamento</th><th>Data</th></tr></thead>
+          <tbody>
+            {% for x in g.pedidos %}
+              <tr onclick="location.href='{% url 'dashboard:pedido' x.pedido.numero %}'" style="cursor:pointer">
+                <td data-rotulo="Pedido" class="strong nowrap">{{ x.pedido.numero }}</td>
+                <td data-rotulo="Itens" class="small">{{ x.itens }}</td>
+                <td data-rotulo="Total" class="strong nowrap">R$ {{ x.pedido.total|floatformat:2 }}{% if x.pedido.frete_a_combinar %}<div class="xs muted">+ frete a combinar</div>{% endif %}</td>
+                <td data-rotulo="Pagamento" class="small">
+                  {% if x.ultimo_pagamento %}
+                    {{ x.ultimo_pagamento.get_metodo_display }} · {{ x.ultimo_pagamento.get_status_display|lower }}
+                    {% if x.tentativas > 1 %}<div class="xs muted">{{ x.tentativas }} tentativas</div>{% endif %}
+                  {% else %}<span class="muted">não tentou pagar</span>{% endif %}
+                </td>
+                <td data-rotulo="Data" class="xs muted nowrap">{{ x.pedido.criado_em|date:"d/m H:i" }}<div>{{ x.pedido.criado_em|timesince }} atrás</div></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% empty %}
+    <p class="muted">Nenhum pedido aguardando pagamento.</p>
+  {% endfor %}
+</div>
+
+<h2 style="font-size:var(--fs-lg);margin-bottom:var(--s-3)">
+  Carrinhos com produtos
+  <span class="badge badge--gray" style="vertical-align:middle">{{ carrinhos|length }}</span>
+</h2>
+<div class="table-wrap" style="margin-bottom:var(--s-6)" data-reveal>
+  <table class="data tabela-cartao">
+    <thead><tr><th>Cliente</th><th>Contato</th><th>Produtos</th><th>Valor</th><th>Última visita</th></tr></thead>
+    <tbody>
+      {% for c in carrinhos %}
+        <tr>
+          <td data-rotulo="Cliente" class="strong">{{ c.nome }}</td>
+          <td data-rotulo="Contato" class="small">
+            {% if c.telefone.texto %}{{ c.telefone.texto }}{% endif %}{% if c.email %}<div class="xs muted">{{ c.email }}</div>{% endif %}
+            {% if c.telefone.duvidoso %}<div class="xs" style="color:var(--red)">número pode estar incompleto</div>{% endif %}
+            {% if c.whatsapp and c.aceita_whatsapp %}<a href="{{ c.whatsapp }}" target="_blank" rel="noopener" class="btn btn--whats btn--sm" style="margin-top:4px">WhatsApp</a>{% endif %}
+          </td>
+          <td data-rotulo="Produtos" class="small">{{ c.itens }}</td>
+          <td data-rotulo="Valor" class="strong nowrap">R$ {{ c.subtotal|floatformat:2 }}</td>
+          <td data-rotulo="Última visita" class="xs muted nowrap">{{ c.atualizado_em|date:"d/m H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="muted center" style="padding:var(--s-8)">Nenhum carrinho esquecido com contato.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if da_equipe and not mostrar_equipe %}
+  <p class="xs muted"><a href="?equipe=1">Mostrar também os {{ da_equipe }} pedido{{ da_equipe|pluralize }} de teste feitos pela equipe da loja</a></p>
+{% elif mostrar_equipe %}
+  <p class="xs muted"><a href="?">Esconder os pedidos da equipe da loja</a></p>
+{% endif %}
+{% endblock %}

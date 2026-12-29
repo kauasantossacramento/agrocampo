@@ -631,13 +631,9 @@
     <h3 style="font-size:var(--fs-base);margin-bottom:var(--s-3)">Frete</h3>
     <div class="grid grid--2" style="gap:var(--s-4)">
       <div class="field">
-        <label>Valor do frete (R$)</label>
-        {{ form_regras.frete_valor }}
-      </div>
-      <div class="field">
         <label>Frete grátis acima de (R$)</label>
         {{ form_regras.frete_gratis_acima_de }}
-        <span class="help">0 desliga o frete grátis.</span>
+        <span class="help">Vale só para as cidades da lista que deixam esse campo vazio. 0 desliga o frete grátis.</span>
       </div>
       <div class="field">
         <label>Pedido mínimo para entrega (R$)</label>
@@ -645,6 +641,10 @@
         <span class="help">Abaixo disso o checkout não fecha. 0 desliga.</span>
       </div>
     </div>
+    <p class="small muted" style="margin-top:var(--s-3)">
+      O frete de cada cidade fica em Conteúdo → Cidades atendidas. Cidade fora da
+      lista fecha o pedido sem frete, e a loja combina o valor depois da compra.
+    </p>
 
     <hr class="divider">
     <h3 style="font-size:var(--fs-base);margin-bottom:var(--s-3)">Descontos</h3>

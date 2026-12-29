@@ -69,9 +69,11 @@ class FreteTests(BaseEntrega):
         resultado = calcular_frete(self._endereco(self.taperoa), Decimal("500"))
         self.assertEqual(resultado["valor"], Decimal("18.00"))
 
-    def test_cidade_nao_atendida_cai_no_valor_global_e_avisa(self):
+    def test_cidade_nao_atendida_fica_a_combinar_e_avisa(self):
+        # 29/12/2026: fora da lista não tem frete de tabela; combina depois
         resultado = calcular_frete(self._endereco(None), Decimal("50"))
-        self.assertEqual(resultado["valor"], Decimal("24.90"))
+        self.assertEqual(resultado["valor"], Decimal("0"))
+        self.assertTrue(resultado["a_combinar"])
         self.assertFalse(resultado["atendida"])
         self.assertTrue(resultado["avisos"])
 

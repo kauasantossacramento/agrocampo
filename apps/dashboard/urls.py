@@ -8,6 +8,7 @@ app_name = "dashboard"
 urlpatterns = [
     path("", views.painel, name="painel"),
     path("pedidos/", views.pedidos, name="pedidos"),
+    path("pedidos/nao-finalizados/", views.nao_finalizados, name="nao_finalizados"),
     path("pedidos/<str:numero>/", views.detalhe_pedido, name="pedido"),
     path("pedidos/<str:numero>/aprovar/", views.aprovar, name="aprovar"),
     path("pedidos/<str:numero>/recusar/", views.recusar, name="recusar"),

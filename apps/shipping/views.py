@@ -64,7 +64,7 @@ def calcular(request):
             carrinho.save(update_fields=["cidade_frete", "atualizado_em"])
 
     whatsapp = ""
-    if resultado.get("a_combinar"):
+    if resultado.get("a_combinar") and cidade:
         produto = Produto.objects.filter(pk=request.GET.get("produto") or 0).first()
         try:
             quantidade = max(1, int(request.GET.get("quantidade", 1)))

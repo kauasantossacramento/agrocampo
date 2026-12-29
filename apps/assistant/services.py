@@ -291,6 +291,11 @@ def montar_instrucoes(pergunta: str, produto_atual=None, historico=None) -> str:
             "ENTREGA (cidades atendidas; use exatamente estas regras, cidade por cidade):\n"
             + "\n".join(linhas)
         )
+        blocos.append(
+            "Cidade que NÃO está nesta lista: não existe frete de tabela. O cliente "
+            "pode fechar o pedido e o frete é combinado com um atendente da loja "
+            "depois da compra. Nunca diga um valor de frete para essas cidades."
+        )
         if config.pedido_minimo_entrega:
             blocos.append(f"Pedido mínimo para entrega: {reais(config.pedido_minimo_entrega)}.")
     else:

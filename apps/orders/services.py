@@ -55,7 +55,10 @@ def criar_pedido_do_carrinho(carrinho, usuario, endereco=None, observacoes="") -
         endereco_texto=endereco.linha_unica if endereco else "",
         frete=entrega["valor"],
         frete_a_combinar=bool(entrega.get("a_combinar")),
-        localidade_entrega=entrega["cidade"].rotulo if entrega.get("cidade") else "",
+        localidade_entrega=(
+            entrega["cidade"].rotulo if entrega.get("cidade")
+            else f"{endereco.cidade}/{endereco.uf}" if endereco else ""
+        ),
         desconto=carrinho.desconto_cupom,
         cupom=carrinho.cupom.codigo if carrinho.cupom else "",
         observacoes=observacoes,

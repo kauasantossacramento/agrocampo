@@ -141,7 +141,7 @@
               </a>
             {% else %}
               <p class="xs muted" style="margin:0 0 var(--s-2)">Depois da compra, um atendente da loja combina com você pelo chat do site.</p>
-              <button type="button" class="btn btn--ghost btn--sm btn--block" data-chamar-atendente="Antes de comprar, quero tirar uma dúvida sobre o frete para {{ entrega.cidade.rotulo }}.">
+              <button type="button" class="btn btn--ghost btn--sm btn--block" data-chamar-atendente="Antes de comprar, quero tirar uma dúvida sobre o frete para {{ entrega.cidade.rotulo|default:'a minha cidade' }}.">
                 <svg width="16" height="16"><use href="#i-chat"></use></svg>
                 Tirar dúvida com um atendente
               </button>

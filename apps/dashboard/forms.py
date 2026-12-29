@@ -311,14 +311,13 @@ class RegrasForm(_EstilizadoMixin, forms.ModelForm):
         model = SiteConfig
         fields = (
             "ano_fundacao",
-            "frete_valor", "frete_gratis_acima_de", "pedido_minimo_entrega",
+            "frete_gratis_acima_de", "pedido_minimo_entrega",
             "desconto_assinatura_padrao", "desconto_pix",
             "blog_ativo",
             "pwa_convite_ativo", "pwa_convite_segundos", "pwa_convite_texto",
             "assinatura_visivel",
         )
         widgets = {
-            "frete_valor": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
             "frete_gratis_acima_de": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
             "pedido_minimo_entrega": forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal"}),
         }

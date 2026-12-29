@@ -356,31 +356,19 @@ class RegrasComerciaisEditaveisTests(BasePedido):
 
         self.config = SiteConfig.load()
 
-    def test_valor_do_frete_vem_da_configuracao(self):
-        """Regressão: R$ 24,90 estava fixo no código, sem jeito de mudar."""
-        self.config.frete_valor = Decimal("35.00")
-        self.config.frete_gratis_acima_de = Decimal("1000.00")
-        self.config.save()
+    def test_sem_cidade_da_lista_o_frete_fica_a_combinar(self):
+        """29/12/2026: fora da lista não há valor genérico (antes, R$ 24,90).
 
-        self.carrinho.adicionar(self.produto, 1)   # R$ 300, abaixo do mínimo
-        self.assertEqual(self.carrinho.frete, Decimal("35.00"))
-
-    def test_frete_gratis_acima_do_limite_configurado(self):
+        O carrinho e o pedido mostram o mesmo: frete a combinar, fora do total,
+        em qualquer valor de compra.
+        """
         self.config.frete_valor = Decimal("35.00")
         self.config.frete_gratis_acima_de = Decimal("200.00")
         self.config.save()
 
-        self.carrinho.adicionar(self.produto, 1)   # R$ 300 > R$ 200
+        self.carrinho.adicionar(self.produto, 1)   # R$ 300
         self.assertEqual(self.carrinho.frete, Decimal("0"))
-
-    def test_limite_zero_desliga_o_frete_gratis(self):
-        """Sem a guarda, um carrinho de R$ 0,01 já sairia com frete grátis."""
-        self.config.frete_valor = Decimal("35.00")
-        self.config.frete_gratis_acima_de = Decimal("0")
-        self.config.save()
-
-        self.carrinho.adicionar(self.produto, 1)
-        self.assertEqual(self.carrinho.frete, Decimal("35.00"))
+        self.assertTrue(self.carrinho.entrega()["a_combinar"])
 
     def test_desconto_pix_prometido_e_realmente_abatido(self):
         """Regressão: a vitrine anunciava 5% no Pix e cobrava o total cheio."""

@@ -52,12 +52,16 @@ class CadastroForm(UserCreationForm):
     def clean_telefone(self):
         telefone = (self.cleaned_data.get("telefone") or "").strip()
         digitos = "".join(c for c in telefone if c.isdigit())
+        # "+55 75 99999-9999" (preenchido pelo celular): tira o código do país
+        if len(digitos) in (12, 13) and digitos.startswith("55"):
+            digitos = digitos[2:]
         # 10 = fixo com DDD, 11 = celular com DDD
-        if len(digitos) < 10:
+        if not 10 <= len(digitos) <= 11:
             raise forms.ValidationError(
                 "Informe o número com DDD, como (75) 99999-9999."
             )
-        return telefone
+        meio = 7 if len(digitos) == 11 else 6
+        return f"({digitos[:2]}) {digitos[2:meio]}-{digitos[meio:]}"
 
     def save(self, commit=True):
         usuario = super().save(commit=False)
