@@ -689,3 +689,10 @@ Reversão sem deploy: *Configurações › Pagamentos* → Driver **Simulado**.
 - da636a7: aviso ao entrar no site (SiteConfig.aviso_entrada_*, migração core 0037), 1x/dia por
   visitante, botão do WhatsApp; fora do checkout, Pix e painel. Backup antes-aviso-entrada-20261229.
   Corrigido teste do WhatsApp desligado, que falhava desde 64ad381 por causa do botão de dúvidas.
+
+## 02/01/2027 — Compartilhar produto (commit 9aba40d)
+
+- Página do produto: caixa "Compartilhe este produto" com o link (copiar), WhatsApp, Facebook e
+  "Mais opções" (menu do celular, só onde existe). Link sempre https://agrocampo.online/produto/…
+- Cartão da vitrine: botão redondo de compartilhar (menu do celular; no computador copia o link).
+- Sem migração. Backup antes-compartilhar-20270102. Testes catalog + core: 265 OK.
