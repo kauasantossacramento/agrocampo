@@ -149,6 +149,8 @@ pre, code { overflow-x: auto; max-width: 100%; }
   .product__flags:empty { display: none; }
   /* o coração volta para o canto da foto, sozinho e sem disputar espaço */
   .product--linha .product__wish { top: var(--s-3); }
+  .product--linha .product__share { top: var(--s-3); }
+  .product--linha .product__wish-form + .product__share { top: calc(var(--s-3) + 42px); }
 
   /* no celular o balão vira só o ícone: o texto roubava a tela do produto */
   .zap { right: var(--s-4); bottom: var(--s-4); width: 54px; height: 54px; padding: 0;

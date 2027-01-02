@@ -24,12 +24,18 @@
   </div>
 
   {% if user.is_authenticated %}
-    <form method="post" action="{% url 'catalog:desejo' produto.slug %}">{% csrf_token %}
+    <form method="post" action="{% url 'catalog:desejo' produto.slug %}" class="product__wish-form">{% csrf_token %}
       <button type="submit" class="product__wish" aria-label="Salvar na lista de desejos">
         <svg width="16" height="16"><use href="#i-coracao"></use></svg>
       </button>
     </form>
   {% endif %}
+
+  {# compartilhar: no celular abre o menu do aparelho; no computador copia o link #}
+  <button type="button" class="product__share" aria-label="Compartilhar {{ produto.nome }}" title="Compartilhar"
+          data-compartilhar data-url="https://{{ seo_host }}{{ produto.get_absolute_url }}" data-titulo="{{ produto.nome }}">
+    <svg width="16" height="16" aria-hidden="true"><use href="#i-compartilhar"></use></svg>
+  </button>
 
   {% comment %}
     Com mais de uma foto, o card passa a galeria sozinho enquanto o mouse

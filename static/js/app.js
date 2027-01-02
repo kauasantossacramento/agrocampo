@@ -923,6 +923,85 @@
     });
   }
 
+  /* ------------------------------------------- compartilhar produto
+     Cartão da vitrine: menu do aparelho quando existe (celular), senão
+     copia o link. Página do produto: caixa com link, copiar, WhatsApp,
+     Facebook e "Mais opções" (o menu do aparelho). */
+  async function copiarTexto(texto) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    } catch {
+      // navegador antigo ou página sem permissão: seleciona e copia à moda antiga
+      const campo = document.createElement('textarea');
+      campo.value = texto;
+      campo.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(campo);
+      campo.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      campo.remove();
+      return ok;
+    }
+  }
+
+  async function compartilharNativo(dados) {
+    if (!navigator.share) return false;
+    try {
+      await navigator.share(dados);
+    } catch (erro) {
+      // a pessoa fechou o menu: não é erro, só não faz nada
+      if (erro && erro.name !== 'AbortError') return false;
+    }
+    return true;
+  }
+
+  function iniciarCompartilhar() {
+    document.addEventListener('click', async (e) => {
+      const botao = e.target.closest('[data-compartilhar]');
+      if (!botao) return;
+      e.preventDefault();
+      const url = botao.dataset.url;
+      const titulo = botao.dataset.titulo || document.title;
+      if (await compartilharNativo({ title: titulo, text: titulo, url })) return;
+      if (await copiarTexto(url)) {
+        toast('Link do produto copiado! É só colar no WhatsApp ou onde quiser.', 'success');
+      } else {
+        toast('Não foi possível copiar o link.', 'error');
+      }
+    });
+
+    const caixa = $('[data-compartilhar-caixa]');
+    if (!caixa) return;
+    const url = caixa.dataset.url;
+    const campo = caixa.querySelector('[data-compartilhar-campo]');
+    const copiar = caixa.querySelector('[data-compartilhar-copiar]');
+    const nativo = caixa.querySelector('[data-compartilhar-nativo]');
+
+    campo.addEventListener('focus', () => campo.select());
+    copiar.addEventListener('click', async () => {
+      if (await copiarTexto(url)) {
+        copiar.classList.add('is-ok');
+        copiar.querySelector('span').textContent = 'Link copiado!';
+        toast('Link copiado! É só colar no WhatsApp ou onde quiser.', 'success');
+        setTimeout(() => {
+          copiar.classList.remove('is-ok');
+          copiar.querySelector('span').textContent = 'Copiar link';
+        }, 2500);
+      } else {
+        campo.focus();
+        toast('Selecione o link e copie manualmente.', 'error');
+      }
+    });
+
+    if (navigator.share) {
+      nativo.hidden = false;
+      nativo.addEventListener('click', () => compartilharNativo({
+        title: caixa.dataset.titulo, text: caixa.dataset.texto, url,
+      }));
+    }
+  }
+
   /* ------------------------------- carrinho e pagamento sempre atuais
      O "voltar" do celular reabre a página da memória, sem perguntar ao
      servidor. No carrinho e no pagamento isso mostrava itens que já tinham
@@ -1269,6 +1348,7 @@
     iniciarTamanhos();
     iniciarQuantidade();
     iniciarCopiar();
+    iniciarCompartilhar();
     iniciarPixPolling();
     iniciarMascaras();
     iniciarBuscaCep();

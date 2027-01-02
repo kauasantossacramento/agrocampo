@@ -1,0 +1,38 @@
+{% comment %}
+  Compartilhar o produto, na página dele. O link é sempre o endereço oficial
+  (domínio principal, sem ?parâmetros), para o cartão do WhatsApp sair com a
+  foto e o preço. "Mais opções" usa o menu de compartilhar do próprio celular
+  e só aparece onde ele existe — o JS tira o `hidden`.
+{% endcomment %}
+{% with link="https://"|add:seo_host|add:produto.get_absolute_url %}
+<div class="card card--pad compartilhar" data-compartilhar-caixa
+     data-url="{{ link }}" data-titulo="{{ produto.nome }}"
+     data-texto="Olha este produto na {{ site.nome_loja }}: {{ produto.nome }} por R$ {{ produto.preco_atual|floatformat:2 }}">
+  <p class="compartilhar__titulo">
+    <svg width="16" height="16" aria-hidden="true"><use href="#i-compartilhar"></use></svg>
+    Compartilhe este produto
+  </p>
+
+  <div class="compartilhar__link">
+    <input type="text" readonly value="{{ link }}" id="link-produto" aria-label="Link do produto"
+           data-compartilhar-campo>
+    <button type="button" class="btn btn--dark btn--sm" data-compartilhar-copiar>
+      <svg width="15" height="15" aria-hidden="true"><use href="#i-copiar"></use></svg><span>Copiar link</span>
+    </button>
+  </div>
+
+  <div class="compartilhar__redes">
+    <a class="compartilhar__rede compartilhar__rede--zap" target="_blank" rel="noopener"
+       href="https://wa.me/?text={{ 'Olha este produto na '|add:site.nome_loja|add:': '|add:produto.nome|urlencode }}%20{{ link|urlencode }}">
+      <svg width="17" height="17" aria-hidden="true"><use href="#i-whatsapp"></use></svg>WhatsApp
+    </a>
+    <a class="compartilhar__rede compartilhar__rede--face" target="_blank" rel="noopener"
+       href="https://www.facebook.com/sharer/sharer.php?u={{ link|urlencode }}">
+      <svg width="17" height="17" aria-hidden="true"><use href="#i-facebook"></use></svg>Facebook
+    </a>
+    <button type="button" class="compartilhar__rede" data-compartilhar-nativo hidden>
+      <svg width="17" height="17" aria-hidden="true"><use href="#i-compartilhar"></use></svg>Mais opções
+    </button>
+  </div>
+</div>
+{% endwith %}

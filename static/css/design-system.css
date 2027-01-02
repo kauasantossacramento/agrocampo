@@ -706,3 +706,44 @@ table.data tbody tr.is-selected { background: #FFF8ED; box-shadow: inset 3px 0 0
   .site-header, .site-footer, .btn, .toast-stack { display: none !important; }
   body { background: #fff; }
 }
+
+/* ---------------------------------------------------- compartilhar produto */
+/* cartão da vitrine: sempre visível, abaixo do coração quando ele existe */
+.product__share {
+  position: absolute; top: var(--s-3); right: var(--s-3); z-index: 2;
+  width: 34px; height: 34px; display: grid; place-items: center;
+  border: 0; border-radius: var(--r-full); cursor: pointer;
+  background: rgba(255,255,255,.94); box-shadow: var(--sh-2); color: var(--green-deep);
+  transition: transform .2s cubic-bezier(.22,.61,.36,1), background .18s ease, color .18s ease;
+}
+.product__share:hover { background: var(--green); color: #fff; transform: scale(1.08); }
+.product__share:active { transform: scale(.94); }
+.product__wish-form + .product__share { top: calc(var(--s-3) + 42px); }
+.product--linha .product__share { top: calc(var(--s-3) + 26px); }
+.product--linha .product__wish-form + .product__share { top: calc(var(--s-3) + 68px); }
+
+/* página do produto */
+.compartilhar { margin-top: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3);
+  border: 1.5px dashed var(--green); background: var(--green-wash); }
+.compartilhar__titulo { display: flex; align-items: center; gap: var(--s-2); margin: 0;
+  font-weight: 700; font-size: var(--fs-sm); color: var(--green-deep); }
+.compartilhar__link { display: flex; gap: var(--s-2); }
+.compartilhar__link input {
+  flex: 1; min-width: 0; padding: .55rem .75rem; font-size: var(--fs-xs);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; color: var(--ink-3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.compartilhar__link .btn { flex: none; }
+.compartilhar__link .btn.is-ok { background: var(--green); border-color: var(--green); }
+.compartilhar__redes { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.compartilhar__rede {
+  flex: 1 1 110px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 0 var(--s-3); border-radius: var(--r-full);
+  font-size: var(--fs-sm); font-weight: 600; text-decoration: none; cursor: pointer;
+  border: 1px solid var(--line); background: #fff; color: var(--ink);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.compartilhar__rede:hover { transform: translateY(-2px); box-shadow: var(--sh-2); }
+.compartilhar__rede--zap { background: #25D366; border-color: #25D366; color: #fff; }
+.compartilhar__rede--face { background: #1877F2; border-color: #1877F2; color: #fff; }
+.compartilhar__rede[hidden] { display: none; }
